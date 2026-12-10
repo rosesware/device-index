@@ -15,6 +15,9 @@ const db = JSON.parse(readFileSync(dburl, 'utf8'))
 const cats = ['motherboards', 'storage', 'graphics', 'network', 'chipsets', 'lighting', 'peripherals']
 const all = cats.flatMap((k) => db[k])
 const kinds = ['web-hub', 'model-page', 'brand-tool', 'brand-support']
+// no real waiting between retries in tests
+const upd = await import('./update-firmware-db.mjs')
+upd.tuning.delay = 0
 
 test('the committed database is schemaVersion 3 and every entry and brand rule survives validation', () => {
   assert.equal(db.schemaVersion, 3)
@@ -170,4 +173,112 @@ test('--check-links classifies ok, challenged and dead links', async () => {
     assert.equal((await linkstatus('https://gone.test/')).state, 'dead')
     assert.equal((await linkstatus('not a url')).state, 'dead')
   } finally { globalThis.__zurusfetch = prev }
+})
+
+// --- fallback cascade: a vendor wall (403) or a timeout on the primary feed falls through to the next source, then to the kept entry
+const page = (name, version, date, dl = 'https://download.gigabyte.com/FileList/BIOS/x.zip') => '<html><script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: name + ' Firmware ' + version, softwareVersion: version, datePublished: date, about: { '@type': 'Thing', name }, downloadUrl: dl }) + '</script></html>'
+const reply = (status, body = '') => ({ ok: status >= 200 && status < 300, status, text: async () => body, json: async () => JSON.parse(body || 'null'), arrayBuffer: async () => new ArrayBuffer(0), body: null })
+async function withfetch(fn, run) {
+  const prev = globalThis.__zurusfetch
+  const calls = []
+  globalThis.__zurusfetch = async (u, o) => { calls.push(String(u)); return fn(String(u), o) }
+  try { return await run(calls) } finally { globalThis.__zurusfetch = prev }
+}
+const msiboard = { id: 'msi-x', vendor: 'MSI', model: 'PRO B650M-A WIFI', match: { board: 'PRO B650M-A WIFI', code: '7D77' }, feed: 'msi', fallbacks: ['firmwatch'], firmwatch: 'msi-pro-b650m-a-wifi', slug: 'PRO-B650M-A-WIFI' }
+const gigaboard = { id: 'gigabyte-x', vendor: 'Gigabyte', model: 'B650 AORUS ELITE AX', match: { board: 'B650 AORUS ELITE AX' }, feed: 'firmwatch', firmwatch: 'gigabyte-b650-aorus-elite-ax' }
+
+test('firmwatch pages are accepted only for the same board, with a strict version and date', () => {
+  const { firmwatchrelease } = upd
+  assert.deepEqual(firmwatchrelease(page('MSI PRO B650M-A WiFi', '7D77v1T3', '2026-09-11'), msiboard), { version: '1.T3', date: '2026-09-11' }, 'MSI vendor format is normalised')
+  assert.deepEqual(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX', 'F42e', '2026-10-19'), gigaboard), { version: 'F42e', date: '2026-10-19' })
+  assert.equal(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX Ice', 'F42e', '2026-10-19'), gigaboard), null, 'a sibling board is never taken')
+  assert.equal(firmwatchrelease(page('MSI PRO B650M-A WiFi', '7E51v1T3', '2026-09-11'), msiboard), null, 'the MSI board code must match')
+  assert.equal(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX', 'F42e', '10/19/2026'), gigaboard), null)
+  assert.equal(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX', 'F 42 e', '2026-10-19'), gigaboard), null)
+  assert.equal(firmwatchrelease('<html>no data</html>', gigaboard), null)
+})
+
+test('cascade: a 403 on the MSI primary falls through to FirmWatch and records which source answered', async () => {
+  await withfetch((u) => (u.includes('msi.com') ? reply(403, 'Access Denied') : reply(200, page('MSI PRO B650M-A WiFi', '7D77v1T3', '2026-09-11'))), async (calls) => {
+    const r = await upd.cascade(msiboard, null)
+    assert.equal(r.used, 'firmwatch')
+    assert.deepEqual([r.latestVersion, r.releaseDate], ['1.T3', '2026-09-11'])
+    assert.deepEqual(r.attempts.map((a) => a.feed), ['msi', 'firmwatch'])
+    assert.match(r.attempts[0].outcome, /403/)
+    assert.equal(r.download, undefined, 'no download link is taken from the tracker')
+    assert.equal(calls.filter((u) => u.includes('msi.com')).length, 1, 'a 403 is an answer and is not retried')
+  })
+})
+
+test('cascade: a timeout is retried a bounded number of times, then the fallback answers', async () => {
+  const boardwithwall = { ...gigaboard, feed: 'msi', fallbacks: ['firmwatch'], vendor: 'Gigabyte' }
+  await withfetch((u) => { if (u.includes('msi.com')) throw Object.assign(new Error('aborted'), { name: 'AbortError' }); return reply(200, page('Gigabyte B650 AORUS Elite AX', 'F42e', '2026-10-19')) }, async (calls) => {
+    const r = await upd.cascade(boardwithwall, null)
+    assert.equal(r.used, 'firmwatch')
+    assert.equal(calls.filter((u) => u.includes('msi.com')).length, 1 + upd.tuning.retries, 'initial try plus the bounded retries')
+  })
+})
+
+test('retry: a 5xx is retried and can succeed; a 404 is not retried', async () => {
+  let n = 0
+  await withfetch(() => (++n < 3 ? reply(503) : reply(200, page('Gigabyte B650 AORUS Elite AX', 'F42e', '2026-10-19'))), async () => {
+    const r = await upd.cascade(gigaboard, null)
+    assert.equal(r.latestVersion, 'F42e'); assert.equal(n, 3)
+  })
+  n = 0
+  await withfetch(() => { n++; return reply(404) }, async () => {
+    const r = await upd.cascade(gigaboard, null)
+    assert.ok(r.error); assert.equal(n, 1)
+  })
+})
+
+test('cascade: when every source fails the previous valid entry is kept unchanged', async () => {
+  const old = db.motherboards.find((e) => e.id === 'msi-pro-b650m-a-wifi')
+  await withfetch(() => reply(403, 'Access Denied'), async () => {
+    const r = await upd.cascade(msiboard, old)
+    assert.ok(r.error && !r.latestVersion)
+    assert.match(r.error, /msi: .*403/); assert.match(r.error, /firmwatch: FirmWatch unreachable \(403\)/)
+    const { out } = await upd.build(db)
+    assert.deepEqual(out.motherboards.find((e) => e.id === 'msi-pro-b650m-a-wifi'), old)
+    assert.deepEqual(out.motherboards.find((e) => e.id === 'gigabyte-b650-aorus-elite-ax'), db.motherboards.find((e) => e.id === 'gigabyte-b650-aorus-elite-ax'))
+    assert.ok(validatedb({ schemaVersion: 3, generatedAt: '2026-01-01', ...out }))
+  })
+})
+
+test('cascade: a lagging fallback never replaces a newer release already published', async () => {
+  const old = { ...db.motherboards.find((e) => e.id === 'msi-pro-b650m-a-wifi'), releaseDate: '2026-12-07', latestVersion: '1.T4' }
+  await withfetch((u) => (u.includes('msi.com') ? reply(403) : reply(200, page('MSI PRO B650M-A WiFi', '7D77v1T3', '2026-09-11'))), async () => {
+    const r = await upd.cascade(msiboard, old)
+    assert.ok(r.error && /older than the kept entry/.test(r.error))
+  })
+})
+
+test('a direct download is emitted only from the official hosts kore accepts, never a mirror or http', () => {
+  const { downloadhosts } = upd
+  assert.ok(downloadhosts.test('https://download.msi.com/bos_exe/mb/7D77v1T3.zip'))
+  assert.ok(downloadhosts.test('https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/x.zip'))
+  for (const bad of ['https://download.gigabyte.com/FileList/BIOS/x.zip', 'https://download.msi.com.evil.test/x.zip', 'https://mirror.example.com/download.msi.com/x.zip', 'http://download.msi.com/x.zip', 'https://firmwatch.io/x.zip']) assert.ok(!downloadhosts.test(bad), bad)
+})
+
+test('build: a FirmWatch download link on a non-official host is dropped, the verified version is kept', async () => {
+  await withfetch((u) => (u.includes('firmwatch.io') ? reply(200, page('Gigabyte B650 AORUS Elite AX', 'F42e', '2026-10-19', 'https://mirror.example.com/bios.zip')) : reply(200, 'ok')), async () => {
+    const { out } = await upd.build(db)
+    const e = out.motherboards.find((x) => x.id === 'gigabyte-b650-aorus-elite-ax')
+    assert.deepEqual([e.versionCheck, e.latestVersion, e.releaseDate], ['live', 'F42e', '2026-10-19'])
+    assert.equal(e.directDownloadUrl, undefined)
+    assert.match(e.source, /FirmWatch/)
+    assert.ok(validatedb({ schemaVersion: 3, generatedAt: '2026-01-01', ...out }))
+    for (const k of Object.keys(e)) assert.ok(['id', 'vendor', 'model', 'match', 'actionKind', 'actionLabel', 'url', 'versionCheck', 'latestVersion', 'releaseDate', 'directDownloadUrl', 'source', 'note'].includes(k), k)
+  })
+})
+
+test('sources.json: msi boards fall back to FirmWatch, gigabyte boards read it, a bad fallback is refused', async () => {
+  const { expand } = await import('./lib/sources.mjs')
+  const src = JSON.parse(readFileSync(new URL('../sources.json', import.meta.url), 'utf8'))
+  const t = expand(src).targets.motherboards
+  const m = t.find((x) => x.id === 'msi-pro-b650m-a-wifi'), g = t.find((x) => x.id === 'gigabyte-b650-aorus-elite-ax')
+  assert.deepEqual([m.feed, m.fallbacks, m.firmwatch], ['msi', ['firmwatch'], 'msi-pro-b650m-a-wifi'])
+  assert.deepEqual([g.feed, g.firmwatch], ['firmwatch', 'gigabyte-b650-aorus-elite-ax'])
+  const bad = { ...src, motherboards: { msi: [{ model: 'X', fallbacks: ['nope'] }] } }
+  assert.throws(() => expand(bad), /unknown fallback/)
 })

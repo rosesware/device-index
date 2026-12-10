@@ -1,11 +1,12 @@
 // expands sources.json into the updater's target list. each category holds vendor groups; an entry needs only what
 // its vendor group cannot derive. vendor groups with a known shape (msi, asus, gigabyte and asrock boards, amd and
 // nvidia graphics, amd and intel chipsets) fill id, match, feed and destination from the model name; any other group
-// takes explicit fields. unknown categories, vendors or feeds are refused so a typo never ships silently.
+// takes explicit fields. a board may add "fallbacks" (feeds tried in order after its own) and "firmwatch" (its FirmWatch
+// page slug, derived as <vendor>-<model> when omitted); msi boards fall back to firmwatch, gigabyte boards read it directly. unknown categories, vendors or feeds are refused so a typo never ships silently.
 import { readFileSync } from 'node:fs'
 
 export const CATEGORIES = ['motherboards', 'storage', 'graphics', 'network', 'chipsets', 'lighting', 'peripherals']
-export const FEEDS = ['msi', 'asus', 'amd', 'nvidia', 'sandisk', 'lvfs', 'manual']
+export const FEEDS = ['msi', 'asus', 'amd', 'nvidia', 'sandisk', 'lvfs', 'firmwatch', 'manual']
 const ACTIONS = ['web-hub', 'model-page', 'brand-tool', 'brand-support']
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const dash = (s) => s.trim().replace(/\s+/g, '-')
@@ -25,10 +26,10 @@ export function expand(src) {
   }
   const shapes = {
     motherboards: {
-      msi: (e) => ({ id: `msi-${slug(e.model)}`, match: { board: e.model, ...(e.code ? { code: e.code } : {}) }, feed: 'msi', slug: e.slug || dash(e.model),
+      msi: (e) => ({ id: `msi-${slug(e.model)}`, match: { board: e.model, ...(e.code ? { code: e.code } : {}) }, feed: 'msi', fallbacks: ['firmwatch'], firmwatch: `msi-${slug(e.model)}`, slug: e.slug || dash(e.model),
         action: { kind: 'model-page', label: `${e.model} BIOS`, url: `https://www.msi.com/Motherboard/${e.slug || dash(e.model)}/support#bios` } }),
       asus: (e) => ({ id: `asus-${slug(e.model)}`, match: { board: e.model }, feed: 'asus', action: { kind: 'model-page', label: `${e.model} BIOS`, url: e.url } }),
-      gigabyte: (e) => ({ id: `gigabyte-${slug(e.model)}`, match: { board: e.model }, feed: 'manual', action: { kind: 'model-page', label: `${e.model} BIOS`, url: e.url } }),
+      gigabyte: (e) => ({ id: `gigabyte-${slug(e.model)}`, match: { board: e.model }, feed: 'firmwatch', firmwatch: `gigabyte-${slug(e.model)}`, action: { kind: 'model-page', label: `${e.model} BIOS`, url: e.url } }),
       asrock: (e) => ({ id: `asrock-${slug(e.model)}`, match: { board: e.model }, feed: 'manual', action: { kind: 'model-page', label: `${e.model} BIOS`, url: e.url } }),
     },
     graphics: {
@@ -63,7 +64,10 @@ export function expand(src) {
           feed: e.feed || shaped.feed || 'manual',
           action: action(e.action || shaped.action),
           ...(shaped.slug ? { slug: shaped.slug } : {}),
+          ...((e.fallbacks || shaped.fallbacks) ? { fallbacks: e.fallbacks || shaped.fallbacks } : {}),
+          ...((e.firmwatch || shaped.firmwatch) ? { firmwatch: e.firmwatch || shaped.firmwatch } : {}),
         }
+        for (const f of t.fallbacks || []) if (!FEEDS.includes(f) || f === 'manual') throw new Error(`${t.id}: unknown fallback feed ${f}`)
         if (!t.model || !t.match) throw new Error(`${cat}.${vkey}: model and match are required (${JSON.stringify(e)})`)
         if (!FEEDS.includes(t.feed)) throw new Error(`${t.id}: unknown feed ${t.feed}`)
         if (ids.has(t.id)) throw new Error(`duplicate id ${t.id}`)

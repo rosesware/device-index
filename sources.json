@@ -1,5 +1,5 @@
 {
-  "$comment": "Tracked devices for firmware-db.json. Add a device with one entry under its category and vendor; no code edits. Feeds: msi, asus, amd, nvidia, sandisk, lvfs, manual. A url starting with @ names an entry in pages.",
+  "$comment": "Tracked devices for firmware-db.json. Add a device with one entry under its category and vendor; no code edits. Feeds: msi, asus, amd, nvidia, sandisk, lvfs, firmwatch, manual. A board may set fallbacks (a list of feeds) and firmwatch (a page slug) to override the derived defaults. A url starting with @ names an entry in pages.",
   "pages": {
     "sandisk": "https://support-en.sandisk.com/app/products/downloads/softwaredownloads",
     "samsung": "https://semiconductor.samsung.com/consumer-storage/support/tools/",
@@ -22,7 +22,7 @@
     "kingston": "Kingston", "sabrent": "Sabrent", "elgato": "Elgato", "mchose": "MCHOSE", "epomaker": "Epomaker",
     "logitech": "Logitech", "razer": "Razer"
   },
-  "challengedHosts": ["www.msi.com", "www.intel.com", "www.kingston.com"],
+  "challengedHosts": ["www.msi.com", "www.gigabyte.com", "www.intel.com", "www.kingston.com"],
   "motherboards": {
     "msi": [
       { "model": "PRO B650M-A WIFI", "code": "7D77" },

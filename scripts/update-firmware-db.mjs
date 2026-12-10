@@ -26,16 +26,30 @@ export const dbfile = join(here, "..", "firmware-db", "firmware-db.json")
 export const statusfile = join(here, "..", "firmware-db", "status.json")
 export const sourcesfile = join(here, "..", "sources.json")
 const args = new Set(process.argv.slice(2))
-const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
+// an honest client name: no browser headers are forged anywhere, so a bot wall is answered by the fallback cascade, not evaded
+const ua = 'device-index-updater/1.0 (firmware metadata check; read-only)'
+// bounded retry for timeouts, network errors and 5xx answers; a 403 or 404 is an answer and is never retried
+export const tuning = { retries: 2, delay: 1500 }
+const sleep = (ms) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve())
+async function fetchtry(u, o, ms) {
+  let last = { ok: false, status: null, error: 'no attempt' }
+  for (let i = 0; i <= tuning.retries; i++) {
+    if (i) await sleep(tuning.delay * i)
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms)
+    try {
+      const r = await fx(u, { ...o, signal: ctl.signal })
+      if (r.ok || r.status < 500) return { r, ok: !!r.ok, status: r.status, error: null }
+      last = { ok: false, status: r.status, error: `HTTP ${r.status}` }
+    } catch (e) { last = { ok: false, status: null, error: e && e.name === 'AbortError' ? 'timeout' : 'network error' } } finally { clearTimeout(t) }
+  }
+  return last
+}
 // a host (the Electron seeding wrapper) can supply a browser-grade fetch; plain Node is used otherwise
 const fx = (u, o) => (globalThis.__zurusfetch || fetch)(u, o)
 async function get(u, as = 'json', ms = 25000) {
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms)
-  try {
-    const r = await fx(u, { signal: ctl.signal, headers: { 'user-agent': ua, accept: as === 'json' ? 'application/json, text/plain, */*' : '*/*' } })
-    if (!r.ok) return null
-    return as === 'json' ? await r.json() : as === 'buf' ? Buffer.from(await r.arrayBuffer()) : await r.text()
-  } catch { return null } finally { clearTimeout(t) }
+  const a = await fetchtry(u, { headers: { 'user-agent': ua, accept: as === 'json' ? 'application/json, text/plain, */*' : '*/*' } }, ms)
+  if (!a.ok) return null
+  try { return as === 'json' ? await a.r.json() : as === 'buf' ? Buffer.from(await a.r.arrayBuffer()) : await a.r.text() } catch { return null }
 }
 
 
@@ -47,7 +61,11 @@ export const { targets, rules, challenged } = load(sourcesfile)
 // nothing disguises the browser: if MSI refuses it, the entry keeps its last valid data.
 let msibrowser
 async function msipanel(slug) {
-  if (globalThis.__zurusfetch) return get(`https://www.msi.com/api/v1/product/support/panel?product=${encodeURIComponent(slug)}&type=bios`)
+  if (globalThis.__zurusfetch) {
+    const a = await fetchtry(`https://www.msi.com/api/v1/product/support/panel?product=${encodeURIComponent(slug)}&type=bios`, { headers: { 'user-agent': ua, accept: 'application/json' } }, 25000)
+    if (!a.ok) { msistatus = a.status || a.error; return null }
+    return a.r.json().catch(() => null)
+  }
   if (msibrowser === undefined) {
     try { const { chromium } = await import('playwright'); msibrowser = await chromium.launch({ headless: true }) } catch (e) { console.warn(`warning: Playwright Chromium unavailable (${e.message.split('\n')[0]})`); msibrowser = null }
   }
@@ -70,6 +88,31 @@ async function msi(t) {
   const rel = fc.msireleases(await msipanel(t.slug), t.match.code)
   if (!rel.stable) return { error: msistatus ? `MSI support refused the request (${msistatus})` : 'No stable BIOS in the MSI feed', beta: rel.beta }
   return { latestVersion: rel.stable.version, releaseDate: rel.stable.date, download: rel.stable.url, source: 'MSI support API', beta: rel.beta }
+}
+// FirmWatch (firmwatch.io): a public tracker that reads the vendor support pages and publishes each board's newest release as
+// schema.org JSON-LD. it is the fallback when a vendor wall answers plain clients with 403. only an exact shape is accepted: the
+// page must name the same board, and the version and date must parse strictly. the vendor-format MSI version (7D77v1T3) is
+// normalised the way the MSI feed is (1.T3), and a vendor download link is never taken from it
+export function firmwatchrelease(html, t) {
+  let app = null
+  for (const m of String(html || '').matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    try { const j = JSON.parse(m[1]); if (j && j['@type'] === 'SoftwareApplication') { app = j; break } } catch { /* next block */ }
+  }
+  if (!app) return null
+  const norm = (x) => String(x || '').toLowerCase().replace(/^(msi|gigabyte|asus|asrock)\s+/, '').replace(/[^a-z0-9]+/g, '')
+  if (norm(app.about && app.about.name) !== norm(t.model)) return null
+  const raw = String(app.softwareVersion || '').trim()
+  const version = t.vendor === 'MSI' ? (!t.match.code || raw.toUpperCase().startsWith(t.match.code) ? fc.msiversion(raw) : null) : raw
+  if (!version || !strict.test(version) || !isodate.test(app.datePublished || '')) return null
+  return { version, date: app.datePublished }
+}
+async function firmwatch(t) {
+  if (!t.firmwatch) return { error: 'no FirmWatch page configured' }
+  const a = await fetchtry(`https://firmwatch.io/motherboards/${t.vendor.toLowerCase()}/${t.firmwatch}`, { headers: { 'user-agent': ua, accept: 'text/html' } }, 25000)
+  if (!a.ok) return { error: `FirmWatch unreachable (${a.status || a.error})` }
+  const rel = firmwatchrelease(await a.r.text().catch(() => ''), t)
+  if (!rel) return { error: 'FirmWatch page did not show a release for this board' }
+  return { latestVersion: rel.version, releaseDate: rel.date, source: `FirmWatch (tracks the ${t.vendor} release)`, via: 'firmwatch' }
 }
 async function asus(t) {
   const rel = fc.asusreleases(await get(`https://www.asus.com/support/api/product.asmx/GetPDBIOS?website=global&model=${encodeURIComponent(t.model)}&pdhashedid=&cpu=`))
@@ -130,7 +173,7 @@ async function nvidia(t) {
   if (!r) return { error: 'NVIDIA lookup returned no WHQL driver' }
   return { latestVersion: r.version, releaseDate: r.date, source: 'NVIDIA driver lookup' }
 }
-const feeds = { msi, asus, sandisk, lvfs, amd, nvidia, manual: async () => ({ manual: 'Vendor publishes no machine-readable firmware version' }) }
+const feeds = { msi, firmwatch, asus, sandisk, lvfs, amd, nvidia, manual: async () => ({ manual: 'Vendor publishes no machine-readable firmware version' }) }
 
 // a destination counts only if it answers over HTTPS now. a bot-challenge 403 is accepted only for hosts verified in a
 // real browser; a 404 or a network failure never is. the #fragment is never sent to the server
@@ -161,16 +204,39 @@ export async function linkstatus(u) {
   } catch { return { state: 'dead', status: null } } finally { clearTimeout(t) }
 }
 // a download is attached only from the vendor's own download hosts, encoded, and only when it answers right now
-const downloadhosts = /^https:\/\/(download\.msi\.com|dlcdnets\.asus\.com|fwupd\.org|cdn\.fwupd\.org)\//
+// (the same hosts kore's feed validator accepts: a link elsewhere would make kore reject the whole file)
+export const downloadhosts = /^https:\/\/(download\.msi\.com|dlcdnets\.asus\.com|fwupd\.org|cdn\.fwupd\.org)\//
 const encoded = (u) => { try { return new URL(u).href } catch { return null } }
 
 
-const strict = /^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$/
-const isodate = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
+export const strict = /^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$/
+export const isodate = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
 const actionfields = (a) => ({ actionKind: a.kind, actionLabel: a.label, url: a.url })
 const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
 // keeps an earlier valid entry, refreshed with the destination sources.json names now
 const keep = (old, base) => ({ ...old, ...base })
+const accepted = (r) => !!(r && r.latestVersion && strict.test(r.latestVersion) && (r.releaseDate == null || isodate.test(r.releaseDate)))
+// one board's cascade: the primary feed first, then each fallback in order. the first answer that parses strictly wins; a
+// fallback never turns back a newer release already published (a lagging tracker keeps the earlier entry). every attempt is
+// recorded for status.json
+export async function cascade(t, old) {
+  const attempts = []
+  let manual = null
+  for (const name of [t.feed, ...(t.fallbacks || [])]) {
+    let r
+    try { r = await feeds[name](t) } catch (e) { r = { error: String((e && e.message) || e).split('\n')[0] } }
+    if (r.manual) { manual = manual || r; attempts.push({ feed: name, outcome: 'manual' }); continue }
+    if (!r.latestVersion) { attempts.push({ feed: name, outcome: r.error || 'no result' }); continue }
+    if (!accepted(r)) { attempts.push({ feed: name, outcome: 'invalid version or date' }); continue }
+    if (name !== t.feed && old && old.versionCheck === 'live' && old.releaseDate && r.releaseDate && old.releaseDate > r.releaseDate) {
+      attempts.push({ feed: name, outcome: `older than the kept entry (${r.latestVersion} ${r.releaseDate})` }); continue
+    }
+    attempts.push({ feed: name, outcome: 'ok' })
+    return { ...r, used: name, attempts }
+  }
+  if (manual && attempts.every((x) => x.outcome === 'manual')) return { ...manual, attempts }
+  return { error: attempts.map((x) => `${x.feed}: ${x.outcome}`).join('; ') || 'no feed answered', attempts }
+}
 export async function build(previous, prevstatus = {}) {
   const prev = new Map(Object.values(previous || {}).filter(Array.isArray).flat().filter((e) => e && e.id).map((e) => [e.id, e]))
   const pst = (prevstatus && prevstatus.entries) || {}
@@ -178,12 +244,11 @@ export async function build(previous, prevstatus = {}) {
   const log = [], status = {}, counts = { updated: 0, unchanged: 0, failed: 0, manual: 0, skipped: 0 }
   for (const [cat, list] of Object.entries(targets)) {
     for (const t of list) {
-      let r
-      try { r = await feeds[t.feed](t) } catch (e) { r = { error: String((e && e.message) || e).split('\n')[0] } }
       const base = { id: t.id, vendor: t.vendor, model: t.model, match: t.match, ...actionfields(t.action) }
       const old = prev.get(t.id)
-      const st = { feed: t.feed, checkedAt: now(), verifiedAt: pst[t.id]?.verifiedAt ?? null }
-      const good = r.latestVersion && strict.test(r.latestVersion) && (r.releaseDate == null || isodate.test(r.releaseDate))
+      const r = await cascade(t, old)
+      const st = { feed: t.feed, ...(r.attempts && r.attempts.length > 1 ? { attempts: r.attempts } : {}), checkedAt: now(), verifiedAt: pst[t.id]?.verifiedAt ?? null }
+      const good = accepted(r)
       if (!(await pageok(t.action.url))) {
         // a destination that does not answer is never published fresh; an earlier entry stays as it was
         if (old) { out[cat].push(old); counts.failed++; log.push(`warning: ${t.id}: destination did not answer, kept previous entry`) } else { counts.skipped++; log.push(`warning: ${t.id}: skipped, destination did not answer`) }
@@ -191,14 +256,16 @@ export async function build(previous, prevstatus = {}) {
         continue
       }
       if (good) {
-        const dl = r.download && downloadhosts.test(r.download) ? encoded(r.download) : null
+        // an earlier verified link is carried forward only for the very same version; a new version gets one only from a feed that names it
+        const carried = old && old.latestVersion === r.latestVersion && old.directDownloadUrl && downloadhosts.test(old.directDownloadUrl) ? old.directDownloadUrl : null
+        const dl = r.download && downloadhosts.test(r.download) ? encoded(r.download) : carried
         const direct = dl && (await pageok(dl)) ? dl : null
         const e = { ...base, versionCheck: 'live', latestVersion: r.latestVersion, releaseDate: r.releaseDate || null, ...(direct ? { directDownloadUrl: direct } : {}), source: r.source }
         out[cat].push(e)
         const changed = !old || old.latestVersion !== e.latestVersion || old.releaseDate !== e.releaseDate
         changed ? counts.updated++ : counts.unchanged++
-        status[t.id] = { ...st, verifiedAt: st.checkedAt, state: changed ? 'updated' : 'unchanged', channel: 'stable', ...(r.beta ? { newerBeta: { version: r.beta.version, date: r.beta.date } } : {}) }
-        log.push(`${t.id}: ${r.latestVersion} ${r.releaseDate || ''} (${r.source})${changed ? ` updated from ${old ? old.latestVersion || 'manual' : 'new'}` : ''}${direct ? ' + direct download' : ''}${r.beta ? ` [newer beta ${r.beta.version}, not published]` : ''}`)
+        status[t.id] = { ...st, verifiedAt: st.checkedAt, state: changed ? 'updated' : 'unchanged', channel: 'stable', via: r.used, ...(r.beta ? { newerBeta: { version: r.beta.version, date: r.beta.date } } : {}) }
+        log.push(`${t.id}: ${r.latestVersion} ${r.releaseDate || ''} (${r.source}${r.used !== t.feed ? `, fallback after ${t.feed}` : ''})${changed ? ` updated from ${old ? old.latestVersion || 'manual' : 'new'}` : ''}${direct ? ' + direct download' : ''}${r.beta ? ` [newer beta ${r.beta.version}, not published]` : ''}`)
       } else if (r.error && old) {
         out[cat].push(keep(old, base)); counts.failed++
         status[t.id] = { ...st, state: 'kept', message: r.error }

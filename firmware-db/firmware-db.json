@@ -1,7 +1,7 @@
 {
   "$schema": "./firmware-db.schema.json",
   "schemaVersion": 3,
-  "generatedAt": "2026-12-02",
+  "generatedAt": "2026-12-10",
   "motherboards": [
     {
       "id": "asus-rog-strix-b650e-f-gaming-wifi",
@@ -77,9 +77,10 @@
       "actionKind": "model-page",
       "actionLabel": "B650 AORUS ELITE AX BIOS",
       "url": "https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-rev-10-11/support#support-dl-bios",
-      "versionCheck": "manual",
-      "source": "Gigabyte support",
-      "note": "Vendor publishes no machine-readable firmware version"
+      "versionCheck": "live",
+      "latestVersion": "F42e",
+      "releaseDate": "2026-10-19",
+      "source": "FirmWatch (tracks the Gigabyte release)"
     },
     {
       "id": "msi-mag-b650-tomahawk-wifi",
@@ -95,7 +96,7 @@
       "latestVersion": "1.R3",
       "releaseDate": "2026-09-09",
       "directDownloadUrl": "https://download.msi.com/bos_exe/mb/7D75v1R3.zip",
-      "source": "MSI support API"
+      "source": "FirmWatch (tracks the MSI release)"
     },
     {
       "id": "msi-mag-x870-tomahawk-wifi",
@@ -142,7 +143,7 @@
       "latestVersion": "1.T3",
       "releaseDate": "2026-09-11",
       "directDownloadUrl": "https://download.msi.com/bos_exe/mb/7D77v1T3.zip",
-      "source": "MSI support API"
+      "source": "FirmWatch (tracks the MSI release)"
     }
   ],
   "storage": [
