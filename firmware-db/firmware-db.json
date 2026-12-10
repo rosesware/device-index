@@ -142,10 +142,9 @@
       "actionLabel": "PRO B650M-A WIFI BIOS",
       "url": "https://www.msi.com/Motherboard/PRO-B650M-A-WIFI/support#bios",
       "versionCheck": "live",
-      "latestVersion": "1.T3",
-      "releaseDate": "2026-09-11",
-      "directDownloadUrl": "https://download.msi.com/bos_exe/mb/7D77v1T3.zip",
-      "source": "FirmWatch (tracks the MSI release)"
+      "latestVersion": "1.T4",
+      "releaseDate": "2026-12-07",
+      "source": "FlashMyBoard (tracks the MSI release)"
     }
   ],
   "storage": [
