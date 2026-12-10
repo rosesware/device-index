@@ -26,9 +26,14 @@
   "motherboards": {
     "msi": [
       { "model": "PRO B650M-A WIFI", "code": "7D77" },
-      { "model": "MAG B650 TOMAHAWK WIFI" },
-      { "model": "MAG X870 TOMAHAWK WIFI" },
-      { "model": "MPG B650 CARBON WIFI" }
+      { "model": "MAG B650 TOMAHAWK WIFI", "code": "7D75" },
+      { "model": "MAG X870 TOMAHAWK WIFI", "code": "7E51" },
+      { "model": "MPG B650 CARBON WIFI" },
+      { "model": "MPG B650 EDGE WIFI", "code": "7E10" },
+      { "model": "MAG X870E TOMAHAWK WIFI", "code": "7E59" },
+      { "model": "PRO X870-P WIFI", "code": "7E47" },
+      { "model": "MPG X870E CARBON WIFI", "code": "7E49" },
+      { "model": "PRO B650-P WIFI", "code": "7D78" }
     ],
     "asus": [
       { "model": "ROG STRIX B650E-F GAMING WIFI", "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-b650e-f-gaming-wifi-model/helpdesk_bios/" },

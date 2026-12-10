@@ -72,7 +72,7 @@ test('every feed failing keeps every earlier entry byte for byte and reports fai
   try {
     const { build } = await import('./update-firmware-db.mjs')
     const { out, status, counts } = await build(db, {})
-    for (const cat of ['motherboards', 'graphics']) for (const e of db[cat]) if (e.versionCheck === 'live') assert.deepEqual(out[cat].find((x) => x.id === e.id), e, e.id)
+    for (const cat of ['motherboards', 'graphics']) for (const e of db[cat]) if (e.versionCheck === 'live') { const k = out[cat].find((x) => x.id === e.id); const { match: m1, ...rest } = k; const { match: m0, ...before } = e; assert.deepEqual(rest, before, e.id); assert.equal(m1.board, m0.board, e.id) /* the match carries the board code sources.json names now */ }
     assert.ok(counts.failed > 0)
     assert.equal(status['msi-pro-b650m-a-wifi'].state, 'kept')
     assert.deepEqual(validate(Buffer.from(JSON.stringify({ ...db, ...out })), db), [])

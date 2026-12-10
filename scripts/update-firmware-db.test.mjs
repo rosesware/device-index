@@ -18,6 +18,7 @@ const kinds = ['web-hub', 'model-page', 'brand-tool', 'brand-support']
 // no real waiting between retries in tests
 const upd = await import('./update-firmware-db.mjs')
 upd.tuning.delay = 0
+for (const h of Object.keys(upd.spacing)) upd.spacing[h] = 0 // the polite per-host spacing would only slow the stubs
 
 test('the committed database is schemaVersion 3 and every entry and brand rule survives validation', () => {
   assert.equal(db.schemaVersion, 3)
@@ -181,6 +182,7 @@ const reply = (status, body = '') => ({ ok: status >= 200 && status < 300, statu
 async function withfetch(fn, run) {
   const prev = globalThis.__zurusfetch
   const calls = []
+  upd.resetrun()
   globalThis.__zurusfetch = async (u, o) => { calls.push(String(u)); return fn(String(u), o) }
   try { return await run(calls) } finally { globalThis.__zurusfetch = prev }
 }
@@ -366,7 +368,7 @@ test('cascade: the newest valid tracker answer wins for an MSI board, and a trac
     assert.deepEqual(r.attempts.map((a) => a.feed), ['msi', 'firmwatch', 'flashmyboard'])
     assert.equal(r.download, undefined)
     assert.equal(upd.SECONDARY.has(r.used), true)
-    assert.equal(calls.filter((u) => u.includes('flashmyboard.com')).length, 1)
+    assert.equal(calls.filter((u) => u.includes('flashmyboard.com/mb/')).length, 1)
     assert.ok(calls.some((u) => u === 'https://flashmyboard.com/mb/MSI_PRO_B650M-A_WIFI'))
   })
   // FirmWatch ahead or equal keeps FirmWatch; an unreachable or unparseable FlashMyBoard changes nothing
@@ -382,4 +384,105 @@ test('cascade: the newest valid tracker answer wins for an MSI board, and a trac
     const r = await upd.cascade(msiboard2, { versionCheck: 'live', releaseDate: '2026-12-08', latestVersion: '1.T5' })
     assert.ok(r.error, 'both trackers are older than the kept entry')
   })
+})
+
+// one run, mixed outcomes: a board that answers is a successful check even when its version did not change; a board that fails keeps its
+// last known version and its last successful time, and is never recorded as checked
+test('build: in one run a failed board keeps its last observation while its neighbours record fresh successful checks', async () => {
+  const { build } = await import('./update-firmware-db.mjs')
+  const upd2 = await import('./update-firmware-db.mjs')
+  const prevdelay = upd2.tuning.delay; upd2.tuning.delay = 0
+  const ok = db.motherboards.find((e) => e.id === 'msi-mag-b650-tomahawk-wifi')
+  const bad = db.motherboards.find((e) => e.id === 'msi-mpg-b650-carbon-wifi')
+  const before = { entries: {
+    [ok.id]: { verifiedAt: '2026-12-01T04:00:00Z', version: ok.latestVersion, releaseDate: ok.releaseDate, via: 'firmwatch', official: false },
+    [bad.id]: { verifiedAt: '2026-12-01T04:00:00Z', version: bad.latestVersion, releaseDate: bad.releaseDate, via: 'firmwatch', official: false },
+  } }
+  try {
+    await withfetch((u) => {
+      if (u.includes('firmwatch.io/motherboards/msi/msi-mag-b650-tomahawk-wifi')) return reply(200, page('MSI MAG B650 TOMAHAWK WIFI', '7D75v1R3', ok.releaseDate))
+      if (u.includes('www.msi.com/api') || /msi\.com\/Motherboard/.test(u)) return reply(403, 'Access Denied')
+      return u.includes('firmwatch.io') || u.includes('flashmyboard') ? reply(503) : reply(200, '<html></html>')
+    }, async () => {
+      const { status, counts } = await build(db, before)
+      const a = status[ok.id], b = status[bad.id]
+      assert.equal(a.state, 'unchanged', 'an unchanged version after a successful check')
+      assert.equal(a.verifiedAt, a.checkedAt, 'is a successful check made now')
+      assert.equal(b.state, 'kept')
+      assert.equal(b.verifiedAt, '2026-12-01T04:00:00Z', 'a failure never counts as a check')
+      assert.notEqual(b.checkedAt, b.verifiedAt)
+      assert.equal(b.version, bad.latestVersion, 'the last known version is kept')
+      assert.ok(counts.failed >= 1)
+    })
+  } finally { upd2.tuning.delay = prevdelay }
+})
+
+test('flashmyboard: the sitemap tells which boards exist before any page is requested, and failing to read it changes nothing', async () => {
+  const sm = '<urlset><url><loc>https://flashmyboard.com/mb/MSI_PRO_B650M-A_WIFI</loc></url><url><loc>https://flashmyboard.com/mb/MSI_PRO_B650M-A</loc></url></urlset>'
+  assert.deepEqual([...upd.sitemapslugs(sm)], ['MSI_PRO_B650M-A_WIFI', 'MSI_PRO_B650M-A'])
+  assert.equal(upd.sitemapslugs('<html>blocked</html>'), null)
+  const board = { ...msiboard2, feed: 'flashmyboard', fallbacks: [], flashmyboard: 'MSI_PRO_B650M-A_WIFI' }
+  upd.resetfmb()
+  await withfetch((u) => (u.endsWith('sitemap.xml') ? reply(200, sm) : reply(200, fmb('flashmyboard-msi-pro-b650m-a-wifi'))), async (calls) => {
+    assert.equal((await upd.cascade(board, null)).latestVersion, '1.T4')
+    const missing = await upd.cascade({ ...board, flashmyboard: 'MSI_PRO_B650M-A_WIFI_II' }, null)
+    assert.match(missing.error, /does not list this board/)
+    assert.equal(calls.filter((u) => u.endsWith('sitemap.xml')).length, 1, 'read once per run')
+    assert.equal(calls.filter((u) => u.includes('/mb/')).length, 1, 'no page is requested for a board the sitemap does not list')
+  })
+  upd.resetfmb()
+  await withfetch((u) => (u.endsWith('sitemap.xml') ? reply(503) : reply(200, fmb('flashmyboard-msi-pro-b650m-a-wifi'))), async () => {
+    assert.equal((await upd.cascade(board, null)).latestVersion, '1.T4')
+  })
+  upd.resetfmb()
+})
+
+test('run-level limits: one MSI wall is not hit again per board, and a 429 host is left alone for the rest of the run', async () => {
+  const board2 = { ...msiboard2, id: 'msi-y', model: 'MAG B650M MORTAR WIFI', match: { board: 'MAG B650M MORTAR WIFI', code: '7D76' }, flashmyboard: 'MSI_MAG_B650M_MORTAR_WIFI', firmwatch: 'msi-mag-b650m-mortar-wifi', slug: 'MAG-B650M-MORTAR-WIFI' }
+  await withfetch((u) => (u.includes('msi.com') ? reply(403, 'Access Denied') : u.endsWith('sitemap.xml') ? reply(503) : reply(429)), async (calls) => {
+    const a = await upd.cascade({ ...msiboard2, slug: 'PRO-B650M-A-WIFI' }, null)
+    const b = await upd.cascade(board2, null)
+    assert.ok(a.error && b.error)
+    assert.equal(calls.filter((u) => u.includes('www.msi.com')).length, 1, 'the MSI route is asked once, not once per board')
+    assert.equal(calls.filter((u) => u.includes('firmwatch.io')).length, 1, 'a 429 host is not asked again')
+    assert.equal(calls.filter((u) => u.includes('/mb/')).length, 1)
+    assert.match(b.attempts.find((x) => x.feed === 'firmwatch').outcome, /429/)
+  })
+})
+
+test('a tracker that redirects to its rate-limit page is treated as rate limiting: it is cooled for the run, never read as a page', async () => {
+  const rl = { ok: true, status: 200, url: 'https://flashmyboard.com/?rate-limit=true', text: async () => '<html>home</html>', json: async () => null, arrayBuffer: async () => new ArrayBuffer(0), body: null }
+  assert.equal(upd.limited(rl), true); assert.equal(upd.limited({ status: 200, url: 'https://flashmyboard.com/mb/X' }), false)
+  const board = { ...msiboard2, feed: 'flashmyboard', fallbacks: [] }
+  await withfetch((u) => (u.endsWith('sitemap.xml') ? reply(503) : rl), async (calls) => {
+    const a = await upd.cascade(board, null)
+    const b = await upd.cascade({ ...board, flashmyboard: 'MSI_OTHER' }, null)
+    assert.match(a.error, /rate limited|429/); assert.match(b.error, /429/)
+    assert.equal(calls.filter((u) => u.includes('/mb/')).length, 1, 'no second request after the rate limit')
+  })
+})
+
+test('tracker requests are spaced per host', async () => {
+  upd.spacing['flashmyboard.com'] = 60
+  try {
+    await withfetch(() => reply(200, '<html></html>'), async () => {
+      const t0 = Date.now()
+      await upd.cascade({ ...msiboard2, feed: 'flashmyboard', fallbacks: [], flashmyboard: 'MSI_A' }, null)
+      await upd.cascade({ ...msiboard2, feed: 'flashmyboard', fallbacks: [], flashmyboard: 'MSI_B' }, null)
+      assert.ok(Date.now() - t0 >= 110, 'three requests (sitemap and two pages) are at least two gaps apart')
+    })
+  } finally { upd.spacing['flashmyboard.com'] = 0 }
+})
+
+test('the MSI configuration: nine boards, unique exact names, no board code shared by two marketed names, and only a board with a code is tracked by a tracker', async () => {
+  const msiboards = upd.targets.motherboards.filter((t) => t.vendor === 'MSI')
+  assert.equal(msiboards.length, 9)
+  assert.equal(new Set(msiboards.map((t) => t.model)).size, 9)
+  const codes = msiboards.map((t) => t.match.code).filter(Boolean)
+  assert.equal(codes.length, 8, 'MPG B650 CARBON WIFI has no verified code and stays untracked')
+  assert.equal(new Set(codes).size, codes.length, 'a shared code is not proof two variants share a release')
+  for (const t of msiboards) assert.match(t.action.url, new RegExp(`/Motherboard/${t.model.trim().replace(/\s+/g, "-")}/support#bios$`), t.id)
+  // the published match carries the code, which kore pins the board identity to
+  const e = msiboards.find((t) => t.match.code)
+  assert.equal(typeof e.match.code, 'string')
 })

@@ -31,13 +31,25 @@ const ua = 'device-index-updater/1.0 (firmware metadata check; read-only)'
 // bounded retry for timeouts, network errors and 5xx answers; a 403 or 404 is an answer and is never retried
 export const tuning = { retries: 2, delay: 1500 }
 const sleep = (ms) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve())
+// a host that answered 429 is left alone for the rest of the run: the limit is respected, not retried or worked around
+const cooling = new Set()
+export const resetrun = () => { cooling.clear(); walled.clear(); lastask.clear(); msiwall = null; fmbslugs = undefined }
+// the two trackers are asked politely: at least this long between two requests to the same host
+export const spacing = { 'flashmyboard.com': 1200, 'firmwatch.io': 1200 }
+const lastask = new Map()
+// FlashMyBoard answers a client it is rate limiting with a redirect to /?rate-limit=true, which a following fetch reads as a 200 home page
+export const limited = (r) => r && (r.status === 429 || /[?&]rate-limit=true/.test(String(r.url || '')))
 async function fetchtry(u, o, ms) {
+  let host = null; try { host = new URL(u).host } catch { /* the request itself reports it */ }
+  if (host && cooling.has(host)) return { ok: false, status: 429, error: 'HTTP 429 (rate limit respected earlier this run)' }
+  if (host && spacing[host]) { const wait = Math.max(0, (lastask.get(host) || 0) + spacing[host] - Date.now()); if (wait) await sleep(wait); lastask.set(host, Date.now()) }
   let last = { ok: false, status: null, error: 'no attempt' }
   for (let i = 0; i <= tuning.retries; i++) {
     if (i) await sleep(tuning.delay * i)
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms)
     try {
       const r = await fx(u, { ...o, signal: ctl.signal })
+      if (limited(r) && host) { cooling.add(host); return { r, ok: false, status: 429, error: 'rate limited' } }
       if (r.ok || r.status < 500) return { r, ok: !!r.ok, status: r.status, error: null }
       last = { ok: false, status: r.status, error: `HTTP ${r.status}` }
     } catch (e) { last = { ok: false, status: null, error: e && e.name === 'AbortError' ? 'timeout' : 'network error' } } finally { clearTimeout(t) }
@@ -61,9 +73,10 @@ export const { targets, rules, challenged } = load(sourcesfile)
 // nothing disguises the browser: if MSI refuses it, the entry keeps its last valid data.
 let msibrowser
 async function msipanel(slug) {
+  if (msiwall) { msistatus = msiwall; return null }
   if (globalThis.__zurusfetch) {
     const a = await fetchtry(`https://www.msi.com/api/v1/product/support/panel?product=${encodeURIComponent(slug)}&type=bios`, { headers: { 'user-agent': ua, accept: 'application/json' } }, 25000)
-    if (!a.ok) { msistatus = a.status || a.error; return null }
+    if (!a.ok) { msistatus = a.status || a.error; if (a.status === 403 || a.status === 429) msiwall = a.status; return null }
     return a.r.json().catch(() => null)
   }
   if (msibrowser === undefined) {
@@ -75,13 +88,15 @@ async function msipanel(slug) {
     const page = await ctx.newPage()
     const reply = page.waitForResponse((r) => r.url().includes('/api/v1/product/support/panel') && r.url().includes('type=bios'), { timeout: 45000 }).catch(() => null)
     const nav = await page.goto(`https://www.msi.com/Motherboard/${encodeURIComponent(slug)}/support#bios`, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => null)
-    if (!nav || !nav.ok()) { msistatus = nav ? nav.status() : 'timeout'; return null }
+    if (!nav || !nav.ok()) { msistatus = nav ? nav.status() : 'timeout'; if (msistatus === 403 || msistatus === 429) msiwall = msistatus; return null }
     const r = await reply
     if (!r || !r.ok()) { msistatus = r ? r.status() : 'no panel reply'; return null }
     return await r.json()
   } catch { return null } finally { await ctx.close().catch(() => {}) }
 }
 let msistatus = null
+// once MSI has refused this run (403 or 429) the same wall is not hit again for every board: the other sources answer instead
+let msiwall = null
 export async function closebrowser() { if (msibrowser) await msibrowser.close().catch(() => {}); msibrowser = undefined }
 async function msi(t) {
   msistatus = null
@@ -99,7 +114,7 @@ function ldapp(html) {
   }
   return null
 }
-const norm = (x) => String(x || '').toLowerCase().replace(/^(msi|gigabyte|asus|asrock)\s+/, '').replace(/[^a-z0-9]+/g, '')
+export const norm = (x) => String(x || '').toLowerCase().replace(/^(msi|gigabyte|asus|asrock)\s+/, '').replace(/[^a-z0-9]+/g, '')
 export function firmwatchrelease(html, t) {
   const app = ldapp(html)
   if (!app) return null
@@ -134,8 +149,27 @@ async function firmwatch(t) {
   if (!rel) return { error: 'FirmWatch page did not show a release for this board' }
   return { latestVersion: rel.version, releaseDate: rel.date, source: `FirmWatch (tracks the ${t.vendor} release)`, via: 'firmwatch', ...(rel.download ? { download: rel.download } : {}) }
 }
+// the FlashMyBoard sitemap lists every board page it publishes: read once per run, it tells which configured boards exist there before any
+// page is requested. fail open: when the sitemap cannot be read the page is requested as before
+let fmbslugs
+export const resetfmb = () => { fmbslugs = undefined }
+export function sitemapslugs(xml) {
+  const slugs = new Set()
+  for (const m of String(xml || '').matchAll(/<loc>https:\/\/flashmyboard\.com\/mb\/([^<\s]+)<\/loc>/g)) slugs.add(decodeURIComponent(m[1]))
+  return slugs.size ? slugs : null
+}
+async function fmbindex() {
+  if (fmbslugs !== undefined) return fmbslugs
+  const a = await fetchtry('https://flashmyboard.com/sitemap.xml', { headers: { 'user-agent': ua, accept: 'application/xml,text/xml' } }, 25000)
+  fmbslugs = a.ok ? sitemapslugs(await a.r.text().catch(() => '')) : null
+  return fmbslugs
+}
 async function flashmyboard(t) {
   if (!t.flashmyboard) return { error: 'no FlashMyBoard page configured' }
+  // the board's MSI code is what ties a page to this exact model and revision: without it the page is not requested
+  if (t.vendor === 'MSI' && !t.match.code) return { error: 'FlashMyBoard needs the board code to identify this exact model' }
+  const known = await fmbindex()
+  if (known && !known.has(t.flashmyboard)) return { error: 'FlashMyBoard does not list this board' }
   const a = await fetchtry(`https://flashmyboard.com/mb/${encodeURIComponent(t.flashmyboard)}`, { headers: { 'user-agent': ua, accept: 'text/html' } }, 25000)
   if (!a.ok) return { error: `FlashMyBoard unreachable (${a.status || a.error})` }
   const rel = flashmyboardrelease(await a.r.text().catch(() => ''), t)
@@ -205,14 +239,17 @@ const feeds = { msi, firmwatch, flashmyboard, asus, sandisk, lvfs, amd, nvidia, 
 
 // a destination counts only if it answers over HTTPS now. a bot-challenge 403 is accepted only for hosts verified in a
 // real browser; a 404 or a network failure never is. the #fragment is never sent to the server
+const walled = new Set()
 export async function pageok(u) {
   let host = null; try { host = new URL(u).host } catch { return false }
+  // a browser-verified bot wall that already answered 403 this run is accepted without asking every board again
+  if (challenged.has(host) && walled.has(host)) return true
   for (const method of ['HEAD', 'GET']) {
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 20000)
     try {
       const r = await fx(u.split('#')[0], { method, redirect: 'follow', signal: ctl.signal, headers: { 'user-agent': ua, accept: method === 'GET' ? 'text/html,*/*' : '*/*' } })
       if (r.ok) return true
-      if (r.status === 403 && challenged.has(host) && method === 'GET') return true
+      if (r.status === 403 && challenged.has(host) && method === 'GET') { walled.add(host); return true }
       if (r.status !== 405 && r.status !== 403) return false
     } catch { /* try GET */ } finally { clearTimeout(t) }
   }
