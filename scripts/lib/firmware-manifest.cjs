@@ -131,7 +131,7 @@ function rulefor(manifest, check) {
 //   1) live vendor result (MSI / ASUS / SanDisk / LVFS): the exact model page, plus a direct download only for a real update
 //   2) exact USB VID:PID entry   3) category + brand + model / board / adapter entry   4) brand family rule
 //   then the board's driver page for an onboard radio of an MSI board, then the vendor's support page, else nothing
-const directhosts = /^https:\/\/(download\.msi\.com|dlcdnets\.asus\.com|fwupd\.org|cdn\.fwupd\.org)\//
+const directhosts = /^https:\/\/(download\.msi\.com|download\.gigabyte\.com|dlcdnets\.asus\.com|fwupd\.org|cdn\.fwupd\.org)\//
 const radio = (c) => c.target === 'peripheral' && /bluetooth|wi-?fi|wireless lan|wlan/i.test(c.name || '')
 function resolveaction(c, manifest, boardentry) {
   const e = entryfor(manifest, c)

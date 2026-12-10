@@ -42,7 +42,7 @@
         "versionCheck": { "enum": ["live", "manual"] },
         "latestVersion": { "type": "string", "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$" },
         "releaseDate": { "type": ["string", "null"] },
-        "directDownloadUrl": { "type": "string", "pattern": "^https://(download\\.msi\\.com|dlcdnets\\.asus\\.com|fwupd\\.org|cdn\\.fwupd\\.org)/" },
+        "directDownloadUrl": { "type": "string", "pattern": "^https://(download\\.msi\\.com|download\\.gigabyte\\.com|dlcdnets\\.asus\\.com|fwupd\\.org|cdn\\.fwupd\\.org)/" },
         "source": { "type": "string" },
         "note": { "type": ["string", "null"] }
       },

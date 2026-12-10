@@ -79,3 +79,9 @@ test('every feed failing keeps every earlier entry byte for byte and reports fai
     assert.ok(!JSON.stringify(out).includes('403') || JSON.stringify(db).includes('403'))
   } finally { delete globalThis.__zurusfetch }
 })
+
+test('the gate accepts download.gigabyte.com and rejects spoofed, http and port variants', () => {
+  const withurl = (u) => { const d = structuredClone(db); const e = d.motherboards.find((x) => x.versionCheck === 'live'); e.directDownloadUrl = u; return validate(Buffer.from(JSON.stringify(d))) }
+  assert.deepEqual(withurl('https://download.gigabyte.com/FileList/BIOS/x.zip?v=ab'), [])
+  for (const bad of ['http://download.gigabyte.com/x.zip', 'https://download.gigabyte.com.evil.test/x.zip', 'https://download.gigabyte.com@evil.test/x.zip', 'https://download.gigabyte.com:8443/x.zip', 'https://www.gigabyte.com/x.zip']) assert.match(withurl(bad).join(), /directDownloadUrl host not allowed/, bad)
+})

@@ -92,7 +92,7 @@ async function msi(t) {
 // FirmWatch (firmwatch.io): a public tracker that reads the vendor support pages and publishes each board's newest release as
 // schema.org JSON-LD. it is the fallback when a vendor wall answers plain clients with 403. only an exact shape is accepted: the
 // page must name the same board, and the version and date must parse strictly. the vendor-format MSI version (7D77v1T3) is
-// normalised the way the MSI feed is (1.T3), and a vendor download link is never taken from it
+// normalised the way the MSI feed is (1.T3), and a download link is taken from it only for a Gigabyte board, from download.gigabyte.com
 export function firmwatchrelease(html, t) {
   let app = null
   for (const m of String(html || '').matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
@@ -104,7 +104,12 @@ export function firmwatchrelease(html, t) {
   const raw = String(app.softwareVersion || '').trim()
   const version = t.vendor === 'MSI' ? (!t.match.code || raw.toUpperCase().startsWith(t.match.code) ? fc.msiversion(raw) : null) : raw
   if (!version || !strict.test(version) || !isodate.test(app.datePublished || '')) return null
-  return { version, date: app.datePublished }
+  // only a Gigabyte board may carry a download, and only the vendor's own archive host over plain HTTPS (no port, no userinfo); an MSI link from FirmWatch is a support page and is never used
+  const download = t.vendor === 'Gigabyte' ? gigabytelink(app.downloadUrl) : null
+  return { version, date: app.datePublished, ...(download ? { download } : {}) }
+}
+export function gigabytelink(u) {
+  try { const x = new URL(String(u || '')); return x.protocol === 'https:' && x.hostname === 'download.gigabyte.com' && !x.port && !x.username && !x.password && x.pathname.length > 1 ? x.href : null } catch { return null }
 }
 async function firmwatch(t) {
   if (!t.firmwatch) return { error: 'no FirmWatch page configured' }
@@ -112,7 +117,7 @@ async function firmwatch(t) {
   if (!a.ok) return { error: `FirmWatch unreachable (${a.status || a.error})` }
   const rel = firmwatchrelease(await a.r.text().catch(() => ''), t)
   if (!rel) return { error: 'FirmWatch page did not show a release for this board' }
-  return { latestVersion: rel.version, releaseDate: rel.date, source: `FirmWatch (tracks the ${t.vendor} release)`, via: 'firmwatch' }
+  return { latestVersion: rel.version, releaseDate: rel.date, source: `FirmWatch (tracks the ${t.vendor} release)`, via: 'firmwatch', ...(rel.download ? { download: rel.download } : {}) }
 }
 async function asus(t) {
   const rel = fc.asusreleases(await get(`https://www.asus.com/support/api/product.asmx/GetPDBIOS?website=global&model=${encodeURIComponent(t.model)}&pdhashedid=&cpu=`))
@@ -205,7 +210,7 @@ export async function linkstatus(u) {
 }
 // a download is attached only from the vendor's own download hosts, encoded, and only when it answers right now
 // (the same hosts kore's feed validator accepts: a link elsewhere would make kore reject the whole file)
-export const downloadhosts = /^https:\/\/(download\.msi\.com|dlcdnets\.asus\.com|fwupd\.org|cdn\.fwupd\.org)\//
+export const downloadhosts = /^https:\/\/(download\.msi\.com|download\.gigabyte\.com|dlcdnets\.asus\.com|fwupd\.org|cdn\.fwupd\.org)\//
 const encoded = (u) => { try { return new URL(u).href } catch { return null } }
 
 

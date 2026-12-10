@@ -48,10 +48,10 @@ function newer(a, b) {
   return false
 }
 
-// MSI BIOS versions: "1.T3" (SMBIOS) or "7D77v1T3" (download). major number, then a two-character revision ordered 0-9, A-Z
+// MSI BIOS versions: "1.T3" (SMBIOS) or "7D77v1T3" (download). major number, then a two- or three-character revision (1.T3, 1.A93) ordered 0-9, A-Z; revisions of different lengths are not comparable
 function msiversion(v) {
   const s = String(v || '').trim().toUpperCase()
-  const m = /^(\d+)\.([0-9A-Z]{2})$/.exec(s) || /^[0-9A-Z]{4}V(\d)([0-9A-Z]{2})$/.exec(s)
+  const m = /^(\d+)\.([0-9A-Z]{2,3})$/.exec(s) || /^[0-9A-Z]{4}V(\d)([0-9A-Z]{2,3})$/.exec(s)
   return m ? `${parseInt(m[1], 10)}.${m[2]}` : null
 }
 function msinewer(a, b) {
@@ -59,7 +59,7 @@ function msinewer(a, b) {
   if (!x || !y) return false
   const [xa, xb] = x.split('.'), [ya, yb] = y.split('.')
   if (+xa !== +ya) return +xa > +ya
-  return xb > yb
+  return xb.length === yb.length && xb > yb
 }
 // ASUS BIOS versions are plain integers ("4004")
 const asusnewer = (a, b) => /^\d+$/.test(String(a)) && /^\d+$/.test(String(b)) && parseInt(a, 10) > parseInt(b, 10)

@@ -80,6 +80,7 @@
       "versionCheck": "live",
       "latestVersion": "F42e",
       "releaseDate": "2026-10-19",
+      "directDownloadUrl": "https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f42e.zip?v=71f05f34335eeb0394a5d40aaf6a3b68",
       "source": "FirmWatch (tracks the Gigabyte release)"
     },
     {
@@ -108,9 +109,10 @@
       "actionKind": "model-page",
       "actionLabel": "MAG X870 TOMAHAWK WIFI BIOS",
       "url": "https://www.msi.com/Motherboard/MAG-X870-TOMAHAWK-WIFI/support#bios",
-      "versionCheck": "manual",
-      "source": "MSI support",
-      "note": "MSI support API refused this client"
+      "versionCheck": "live",
+      "latestVersion": "1.A93",
+      "releaseDate": "2026-09-03",
+      "source": "FirmWatch (tracks the MSI release)"
     },
     {
       "id": "msi-mpg-b650-carbon-wifi",

@@ -190,7 +190,7 @@ const gigaboard = { id: 'gigabyte-x', vendor: 'Gigabyte', model: 'B650 AORUS ELI
 test('firmwatch pages are accepted only for the same board, with a strict version and date', () => {
   const { firmwatchrelease } = upd
   assert.deepEqual(firmwatchrelease(page('MSI PRO B650M-A WiFi', '7D77v1T3', '2026-09-11'), msiboard), { version: '1.T3', date: '2026-09-11' }, 'MSI vendor format is normalised')
-  assert.deepEqual(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX', 'F42e', '2026-10-19'), gigaboard), { version: 'F42e', date: '2026-10-19' })
+  assert.deepEqual(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX', 'F42e', '2026-10-19'), gigaboard), { version: 'F42e', date: '2026-10-19', download: 'https://download.gigabyte.com/FileList/BIOS/x.zip' }, 'the official Gigabyte archive link is carried')
   assert.equal(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX Ice', 'F42e', '2026-10-19'), gigaboard), null, 'a sibling board is never taken')
   assert.equal(firmwatchrelease(page('MSI PRO B650M-A WiFi', '7E51v1T3', '2026-09-11'), msiboard), null, 'the MSI board code must match')
   assert.equal(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX', 'F42e', '10/19/2026'), gigaboard), null)
@@ -257,7 +257,8 @@ test('a direct download is emitted only from the official hosts kore accepts, ne
   const { downloadhosts } = upd
   assert.ok(downloadhosts.test('https://download.msi.com/bos_exe/mb/7D77v1T3.zip'))
   assert.ok(downloadhosts.test('https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/x.zip'))
-  for (const bad of ['https://download.gigabyte.com/FileList/BIOS/x.zip', 'https://download.msi.com.evil.test/x.zip', 'https://mirror.example.com/download.msi.com/x.zip', 'http://download.msi.com/x.zip', 'https://firmwatch.io/x.zip']) assert.ok(!downloadhosts.test(bad), bad)
+  assert.ok(downloadhosts.test('https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f42e.zip?v=71f0'))
+  for (const bad of ['https://download.gigabyte.com.evil.test/x.zip', 'https://download.gigabyte.com@evil.test/x.zip', 'https://download.gigabyte.com:8443/x.zip', 'http://download.gigabyte.com/x.zip', 'https://gigabyte.com/x.zip', 'https://download.msi.com.evil.test/x.zip', 'https://mirror.example.com/download.msi.com/x.zip', 'http://download.msi.com/x.zip', 'https://firmwatch.io/x.zip']) assert.ok(!downloadhosts.test(bad), bad)
 })
 
 test('build: a FirmWatch download link on a non-official host is dropped, the verified version is kept', async () => {
@@ -281,4 +282,44 @@ test('sources.json: msi boards fall back to FirmWatch, gigabyte boards read it, 
   assert.deepEqual([g.feed, g.firmwatch], ['firmwatch', 'gigabyte-b650-aorus-elite-ax'])
   const bad = { ...src, motherboards: { msi: [{ model: 'X', fallbacks: ['nope'] }] } }
   assert.throws(() => expand(bad), /unknown fallback/)
+})
+
+test('gigabyte download links: only https on the exact official host, from a Gigabyte board', () => {
+  const { gigabytelink, firmwatchrelease } = upd
+  assert.equal(gigabytelink('https://download.gigabyte.com/FileList/BIOS/x.zip?v=ab'), 'https://download.gigabyte.com/FileList/BIOS/x.zip?v=ab')
+  for (const bad of ['http://download.gigabyte.com/x.zip', 'https://download.gigabyte.com.evil.test/x.zip', 'https://download.gigabyte.com@evil.test/x.zip', 'https://u:p@download.gigabyte.com/x.zip', 'https://download.gigabyte.com:444/x.zip', 'https://www.gigabyte.com/x.zip', 'https://download.gigabyte.com', 'ftp://download.gigabyte.com/x.zip', '', null, undefined, 'not a url']) assert.equal(gigabytelink(bad), null, String(bad))
+  assert.equal(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX', 'F42e', '2026-10-19', 'http://download.gigabyte.com/x.zip'), gigaboard).download, undefined, 'http is dropped')
+  assert.equal(firmwatchrelease(page('MSI PRO B650M-A WiFi', '7D77v1T3', '2026-09-11', 'https://download.gigabyte.com/x.zip'), msiboard).download, undefined, 'an MSI board never takes a download from FirmWatch')
+})
+
+test('build: an official Gigabyte archive link from FirmWatch is emitted as directDownloadUrl', async () => {
+  const dl = 'https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f42e.zip?v=71f0'
+  await withfetch((u) => (u.includes('firmwatch.io') ? reply(200, page('Gigabyte B650 AORUS Elite AX', 'F42e', '2026-10-19', dl)) : reply(200, 'ok')), async () => {
+    const { out } = await upd.build(db)
+    const e = out.motherboards.find((x) => x.id === 'gigabyte-b650-aorus-elite-ax')
+    assert.equal(e.directDownloadUrl, dl)
+    assert.ok(validatedb({ schemaVersion: 3, generatedAt: '2026-01-01', ...out }))
+  })
+})
+
+test('msi revisions: three-character values (7E51v1A93) normalise and order without string-sort bugs', () => {
+  const { msiversion, msinewer } = require('./lib/firmware-check.cjs')
+  assert.equal(msiversion('7E51v1A93'), '1.A93')
+  assert.equal(msiversion('1.a90'), '1.A90')
+  assert.equal(msiversion('7D77v1T3'), '1.T3')
+  assert.equal(msiversion('1.T3'), '1.T3')
+  for (const bad of ['7E51v1A9333', '1.A', '7E5v1A93', '1.A9_', '', null]) assert.equal(msiversion(bad), null, String(bad))
+  assert.ok(msinewer('1.A93', '1.A90'))
+  assert.ok(!msinewer('1.A90', '1.A93'))
+  assert.ok(!msinewer('1.A93', '1.A93'))
+  assert.ok(msinewer('2.A00', '1.A93'))
+  assert.ok(msinewer('7E51v1A93', '7E51v1A90'))
+  assert.ok(msinewer('1.T3', '1.R3') && msinewer('1.R3', '1.L3') && !msinewer('1.L3', '1.T3'))
+  assert.ok(msinewer('1.B10', '1.A99'), 'letter first, then digits')
+  assert.ok(!msinewer('1.A93', '1.T3') && !msinewer('1.T3', '1.A93'), 'different lengths are not comparable: fail closed')
+})
+
+test('firmwatch: MAG X870 TOMAHAWK WIFI 7E51v1A93 resolves', () => {
+  const t = { id: 'msi-mag-x870-tomahawk-wifi', vendor: 'MSI', model: 'MAG X870 TOMAHAWK WIFI', match: { board: 'MAG X870 TOMAHAWK WIFI' }, feed: 'msi', fallbacks: ['firmwatch'] }
+  assert.deepEqual(upd.firmwatchrelease(page('MSI MAG X870 Tomahawk WiFi', '7E51v1A93', '2026-09-03', 'https://www.msi.com/Motherboard/MAG-X870-TOMAHAWK-WIFI/support'), t), { version: '1.A93', date: '2026-09-03' })
 })

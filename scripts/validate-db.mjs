@@ -18,7 +18,7 @@ const ENTRY = new Set(['id', 'vendor', 'model', 'match', 'actionKind', 'actionLa
 const RULE = new Set(['id', 'brand', 'categories', 'match', 'actionKind', 'actionLabel', 'url'])
 const NOTICE = new Set(['id', 'vendor', 'affectedVersions', 'title', 'text'])
 const ACTIONS = ['web-hub', 'model-page', 'brand-tool', 'brand-support']
-const DOWNLOAD_HOSTS = ['download.msi.com', 'dlcdnets.asus.com', 'fwupd.org', 'cdn.fwupd.org']
+const DOWNLOAD_HOSTS = ['download.msi.com', 'download.gigabyte.com', 'dlcdnets.asus.com', 'fwupd.org', 'cdn.fwupd.org']
 
 const str = (s) => typeof s === 'string'
 export const clean = (s, max) => str(s) && s.trim() !== '' && s.length <= max && ![...s].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127 || c === '?' || c === '&') && !s.split(/[^A-Za-z0-9]/).includes('PC')
