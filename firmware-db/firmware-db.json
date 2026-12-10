@@ -88,31 +88,48 @@
       "vendor": "MSI",
       "model": "MAG B650 TOMAHAWK WIFI",
       "match": {
-        "board": "MAG B650 TOMAHAWK WIFI"
+        "board": "MAG B650 TOMAHAWK WIFI",
+        "code": "7D75"
       },
       "actionKind": "model-page",
       "actionLabel": "MAG B650 TOMAHAWK WIFI BIOS",
       "url": "https://www.msi.com/Motherboard/MAG-B650-TOMAHAWK-WIFI/support#bios",
       "versionCheck": "live",
-      "latestVersion": "1.R3",
-      "releaseDate": "2026-09-09",
-      "directDownloadUrl": "https://download.msi.com/bos_exe/mb/7D75v1R3.zip",
-      "source": "FirmWatch (tracks the MSI release)"
+      "latestVersion": "1.R4",
+      "releaseDate": "2026-12-07",
+      "source": "FlashMyBoard (tracks the MSI release)"
     },
     {
       "id": "msi-mag-x870-tomahawk-wifi",
       "vendor": "MSI",
       "model": "MAG X870 TOMAHAWK WIFI",
       "match": {
-        "board": "MAG X870 TOMAHAWK WIFI"
+        "board": "MAG X870 TOMAHAWK WIFI",
+        "code": "7E51"
       },
       "actionKind": "model-page",
       "actionLabel": "MAG X870 TOMAHAWK WIFI BIOS",
       "url": "https://www.msi.com/Motherboard/MAG-X870-TOMAHAWK-WIFI/support#bios",
       "versionCheck": "live",
-      "latestVersion": "1.A93",
-      "releaseDate": "2026-09-03",
-      "source": "FirmWatch (tracks the MSI release)"
+      "latestVersion": "1.A94",
+      "releaseDate": "2026-12-02",
+      "source": "FlashMyBoard (tracks the MSI release)"
+    },
+    {
+      "id": "msi-mag-x870e-tomahawk-wifi",
+      "vendor": "MSI",
+      "model": "MAG X870E TOMAHAWK WIFI",
+      "match": {
+        "board": "MAG X870E TOMAHAWK WIFI",
+        "code": "7E59"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "MAG X870E TOMAHAWK WIFI BIOS",
+      "url": "https://www.msi.com/Motherboard/MAG-X870E-TOMAHAWK-WIFI/support#bios",
+      "versionCheck": "live",
+      "latestVersion": "2.AC7",
+      "releaseDate": "2026-11-27",
+      "source": "FlashMyBoard (tracks the MSI release)"
     },
     {
       "id": "msi-mpg-b650-carbon-wifi",
@@ -131,6 +148,54 @@
       "source": "MSI support API"
     },
     {
+      "id": "msi-mpg-b650-edge-wifi",
+      "vendor": "MSI",
+      "model": "MPG B650 EDGE WIFI",
+      "match": {
+        "board": "MPG B650 EDGE WIFI",
+        "code": "7E10"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "MPG B650 EDGE WIFI BIOS",
+      "url": "https://www.msi.com/Motherboard/MPG-B650-EDGE-WIFI/support#bios",
+      "versionCheck": "live",
+      "latestVersion": "1.N5",
+      "releaseDate": "2026-12-07",
+      "source": "FlashMyBoard (tracks the MSI release)"
+    },
+    {
+      "id": "msi-mpg-x870e-carbon-wifi",
+      "vendor": "MSI",
+      "model": "MPG X870E CARBON WIFI",
+      "match": {
+        "board": "MPG X870E CARBON WIFI",
+        "code": "7E49"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "MPG X870E CARBON WIFI BIOS",
+      "url": "https://www.msi.com/Motherboard/MPG-X870E-CARBON-WIFI/support#bios",
+      "versionCheck": "live",
+      "latestVersion": "1.AAA",
+      "releaseDate": "2026-11-17",
+      "source": "FlashMyBoard (tracks the MSI release)"
+    },
+    {
+      "id": "msi-pro-b650-p-wifi",
+      "vendor": "MSI",
+      "model": "PRO B650-P WIFI",
+      "match": {
+        "board": "PRO B650-P WIFI",
+        "code": "7D78"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "PRO B650-P WIFI BIOS",
+      "url": "https://www.msi.com/Motherboard/PRO-B650-P-WIFI/support#bios",
+      "versionCheck": "live",
+      "latestVersion": "1.M4",
+      "releaseDate": "2026-12-07",
+      "source": "FlashMyBoard (tracks the MSI release)"
+    },
+    {
       "id": "msi-pro-b650m-a-wifi",
       "vendor": "MSI",
       "model": "PRO B650M-A WIFI",
@@ -144,6 +209,22 @@
       "versionCheck": "live",
       "latestVersion": "1.T4",
       "releaseDate": "2026-12-07",
+      "source": "FlashMyBoard (tracks the MSI release)"
+    },
+    {
+      "id": "msi-pro-x870-p-wifi",
+      "vendor": "MSI",
+      "model": "PRO X870-P WIFI",
+      "match": {
+        "board": "PRO X870-P WIFI",
+        "code": "7E47"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "PRO X870-P WIFI BIOS",
+      "url": "https://www.msi.com/Motherboard/PRO-X870-P-WIFI/support#bios",
+      "versionCheck": "live",
+      "latestVersion": "1.A95",
+      "releaseDate": "2026-11-23",
       "source": "FlashMyBoard (tracks the MSI release)"
     }
   ],
