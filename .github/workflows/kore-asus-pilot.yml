@@ -36,7 +36,7 @@ jobs:
       - name: Commit when it changed
         if: always() && steps.validate.outcome == 'success'
         run: |
-          if git diff --quiet -- firmware-db/asus-releases.json firmware-db/manifest.json; then
+          if [ -z "$(git status --porcelain -- firmware-db/asus-releases.json firmware-db/manifest.json)" ]; then
             echo "no change"
             exit 0
           fi
