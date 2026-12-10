@@ -1,7 +1,7 @@
 # collects public update metadata (LVFS, six peripheral pages, the ASUS watchlist) into the Cloudflare D1 database
 # kore-firmware, once a day and on demand. it writes only the kore_feed and kore_feed_row tables and never downloads
 # firmware. 30 minutes after update-firmware-db.yml so the two jobs never overlap. the collector lives in sincronizacao/.
-# repository settings: variables CLOUDFLARE_ACCOUNT_ID and KORE_D1_DATABASE_NAME (kore-firmware), secret CLOUDFLARE_API_TOKEN.
+# repository settings: variable CLOUDFLARE_ACCOUNT_ID, optional variable KORE_D1_DATABASE_NAME (defaults to kore-firmware), secret CLOUDFLARE_API_TOKEN.
 name: Collect hardware publications
 
 on:
@@ -41,7 +41,7 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          KORE_D1_DATABASE_NAME: ${{ vars.KORE_D1_DATABASE_NAME }}
+          KORE_D1_DATABASE_NAME: ${{ vars.KORE_D1_DATABASE_NAME || 'kore-firmware' }}
 
       - uses: actions/upload-artifact@v5
         if: always()
