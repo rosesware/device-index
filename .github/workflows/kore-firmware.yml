@@ -1,0 +1,51 @@
+# collects public update metadata (LVFS, six peripheral pages, the ASUS watchlist) into the Cloudflare D1 database
+# kore-firmware, once a day and on demand. it writes only the kore_feed and kore_feed_row tables and never downloads
+# firmware. 30 minutes after update-firmware-db.yml so the two jobs never overlap. the collector lives in sincronizacao/.
+# repository settings: variables CLOUDFLARE_ACCOUNT_ID and KORE_D1_DATABASE_NAME (kore-firmware), secret CLOUDFLARE_API_TOKEN.
+name: Collect hardware publications
+
+on:
+  schedule:
+    - cron: '30 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kore-public-firmware
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      - name: Prepare Wrangler and zstd on the runner
+        run: |
+          npm install --prefix "$RUNNER_TEMP/kore-tools" wrangler@4.64.0
+          echo "$RUNNER_TEMP/kore-tools/node_modules/.bin" >> "$GITHUB_PATH"
+          command -v zstd >/dev/null || sudo apt-get install -y zstd
+          command -v openssl >/dev/null
+
+      # run from the repository root: wrangler reads wrangler.jsonc here, the collector resolves LVFS-CA.pem and
+      # asus-watchlist.json relative to its own folder, and kore-sync-log.json is written to this directory
+      - name: Collect and publish
+        run: python3 sincronizacao/tools/sync.py --publish
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          KORE_D1_DATABASE_NAME: ${{ vars.KORE_D1_DATABASE_NAME }}
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: kore-sync-log
+          path: kore-sync-log.json
+          if-no-files-found: warn

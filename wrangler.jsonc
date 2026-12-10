@@ -1,0 +1,13 @@
+{
+  // Cloudflare Pages project for device-index: firmware-db/ is the static output, functions/ serves /api/* only
+  "name": "device-index",
+  "pages_build_output_dir": "firmware-db",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kore-firmware",
+      "database_id": "b23c4ebd-1287-4161-80f8-0d5b736b1247"
+    }
+  ]
+}

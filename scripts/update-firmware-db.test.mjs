@@ -39,7 +39,7 @@ test('every entry and rule has a typed https destination; live entries carry a s
   for (const e of all) {
     if (e.versionCheck === 'live') { assert.match(e.latestVersion, /^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$/, e.id); assert.ok(e.source, e.id) }
     else { assert.equal(e.latestVersion, undefined, e.id); assert.equal(e.directDownloadUrl, undefined, e.id) }
-    if (e.directDownloadUrl) assert.match(e.directDownloadUrl, /^https:\/\/(download\.msi\.com|dlcdnets\.asus\.com|fwupd\.org|cdn\.fwupd\.org)\//, e.id)
+    if (e.directDownloadUrl) assert.match(e.directDownloadUrl, /^https:\/\/(download\.msi\.com|download\.gigabyte\.com|dlcdnets\.asus\.com|fwupd\.org|cdn\.fwupd\.org)\//, e.id)
   }
   assert.equal(new Set(all.map((e) => e.id)).size, all.length)
 })
@@ -263,7 +263,8 @@ test('a direct download is emitted only from the official hosts kore accepts, ne
 
 test('build: a FirmWatch download link on a non-official host is dropped, the verified version is kept', async () => {
   await withfetch((u) => (u.includes('firmwatch.io') ? reply(200, page('Gigabyte B650 AORUS Elite AX', 'F42e', '2026-10-19', 'https://mirror.example.com/bios.zip')) : reply(200, 'ok')), async () => {
-    const { out } = await upd.build(db)
+    const fresh = structuredClone(db); for (const x of fresh.motherboards) if (x.id === 'gigabyte-b650-aorus-elite-ax') delete x.directDownloadUrl
+    const { out } = await upd.build(fresh)
     const e = out.motherboards.find((x) => x.id === 'gigabyte-b650-aorus-elite-ax')
     assert.deepEqual([e.versionCheck, e.latestVersion, e.releaseDate], ['live', 'F42e', '2026-10-19'])
     assert.equal(e.directDownloadUrl, undefined)
