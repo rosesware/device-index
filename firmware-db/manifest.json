@@ -1,0 +1,22 @@
+{
+  "attempt": {
+    "at": "2026-12-10T20:49:57Z",
+    "outcome": "ok"
+  },
+  "catalog": {
+    "generatedAt": "2026-12-10"
+  },
+  "generatedAt": "2026-12-10",
+  "observation": {
+    "at": "2026-12-10T20:49:57Z"
+  },
+  "releases": {
+    "bytes": 1368,
+    "file": "asus-releases.json",
+    "sha256": "fdec07d005a56325f9375b1588825250017f4f19dd14e4938933cda278350ff9"
+  },
+  "schemaVersion": 1,
+  "success": {
+    "at": "2026-12-10T20:49:57Z"
+  }
+}
