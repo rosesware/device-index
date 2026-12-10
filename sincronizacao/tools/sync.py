@@ -132,14 +132,65 @@ def asus_rows(model, data):
         raise ValueError('ASUS returned an empty catalog')
     return rows
 
+def asus_release(data):
+    """The newest stable BIOS of one ASUS model, chosen the way the static updater chooses it: released files only
+    (IsRelease 1), purely numeric versions, highest version. None when the reply names no such release."""
+    body=json.loads(data)
+    if body.get('Status')!='SUCCESS' or not body.get('Result'):
+        return None
+    best=None
+    for group in body['Result']['Obj']:
+        if str(group.get('Name','')).lower()!='bios':
+            continue
+        for entry in group.get('Files') or []:
+            version=str(entry.get('Version') or '')
+            if str(entry.get('IsRelease'))!='1' or not re.fullmatch(r'\d{1,12}',version):
+                continue
+            if best is None or int(version)>int(best['version']):
+                best={'version':version,'date':str(entry.get('ReleaseDate') or '').replace('/','-')}
+    if best and not re.fullmatch(r'\d{4}-\d{2}-\d{2}',best['date']):
+        best['date']=None
+    return best
+
 def collect_asus(model):
     url=ASUS+urllib.parse.urlencode({'website':'global','model':model,'cpu':''},quote_via=urllib.parse.quote)
     try:
-        return 'asus:'+model,asus_rows(model,fetch(url,5_000_000)),None
+        data=fetch(url,5_000_000)
+        return 'asus:'+model,asus_rows(model,data),None,asus_release(data)
     except Exception as error:
-        return 'asus:'+model,None,str(error)
+        return 'asus:'+model,None,str(error),None
     finally:
         time.sleep(0.65)
+
+def release_index(targets,outcomes,previous,now):
+    """The compact ASUS release index kore reads as a static file. targets are the catalog's ASUS boards ({id, model}); outcomes
+    maps an exact model to {'release': {version, date} | None, 'error': str | None} from this run. Each entry carries its own evidence:
+    the publication (version and date), the source, the last successful check, and the outcome of the latest attempt. A failed
+    attempt keeps the earlier observation and its date, and a board never seen successfully is left out."""
+    stamp=now.strftime('%Y-%m-%dT%H:%M:%SZ')
+    before=(previous or {}).get('entries',{})
+    entries={}
+    for target in sorted(targets,key=lambda t:t['id']):
+        outcome=outcomes.get(target['model'])
+        old=before.get(target['id'])
+        if outcome is None:
+            continue
+        release=outcome.get('release')
+        if release:
+            same=old and old.get('model')==target['model'] and old.get('version')==release['version'] and old.get('releaseDate')==release['date']
+            entries[target['id']]={'model':target['model'],'version':release['version'],'releaseDate':release['date'],'via':'asus','official':True,
+                                   'verifiedAt':stamp,'checkedAt':stamp,'state':'unchanged' if same else 'updated'}
+        elif old and old.get('model')==target['model'] and old.get('version'):
+            entries[target['id']]={**{k:old[k] for k in ('model','version','releaseDate','via','official','verifiedAt')},'checkedAt':stamp,'state':'failed'}
+    return {'schemaVersion':1,'generatedAt':stamp[:10],'checkedAt':stamp,'entries':entries}
+
+def catalog_targets(path):
+    """The ASUS boards of the published catalog: exact model names and entry ids, read from the file kore reads."""
+    try:
+        doc=json.loads(Path(path).read_text(encoding='utf-8'))
+    except (OSError,ValueError):
+        return []
+    return [{'id':e['id'],'model':e['model']} for e in doc.get('motherboards',[]) if e.get('vendor')=='ASUS' and e.get('id') and e.get('model')]
 
 def sql_literal(value):
     return "'"+value.replace("'","''")+"'"
@@ -279,7 +330,7 @@ def main():
         results.append((name,count,None,status))
     models=list(dict.fromkeys(json.loads(args.watchlist.read_text())))
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        for source,rows,error in pool.map(collect_asus,models):
+        for source,rows,error,_release in pool.map(collect_asus,models):
             if rows and not error:
                 count,status=publisher.observe(source,rows)
                 results.append((source,count,None,status))

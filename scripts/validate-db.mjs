@@ -4,6 +4,7 @@
 //
 //   node scripts/validate-db.mjs                       validate firmware-db.json against git HEAD
 //   node scripts/validate-db.mjs --previous <file>     compare against another earlier copy
+import { createHash } from 'node:crypto'
 import { readFileSync, existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -107,6 +108,32 @@ export function validate(bytes, previous = null, tracked = null) {
   return errs
 }
 
+// the ASUS release index kore reads: every entry needs its publication and its own evidence, or kore ignores it
+export function validateindex(doc) {
+  const errs = []
+  if (!doc || doc.schemaVersion !== 1 || typeof doc.entries !== 'object' || !doc.entries) return ['asus-releases.json: schemaVersion 1 and entries are required']
+  const stamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
+  for (const [id, e] of Object.entries(doc.entries)) {
+    const bad = !/^[a-z0-9-]{1,100}$/.test(id) || typeof e.model !== 'string' || !e.model || !/^\d{1,12}$/.test(e.version || '') || e.via !== 'asus' || e.official !== true
+      || !stamp.test(e.verifiedAt || '') || !stamp.test(e.checkedAt || '') || !['updated', 'unchanged', 'failed'].includes(e.state) || (e.releaseDate != null && !/^\d{4}-\d{2}-\d{2}$/.test(e.releaseDate))
+    if (bad) errs.push(`asus-releases.json: ${id} is malformed`)
+  }
+  return errs
+}
+
+// the manifest pins the exact bytes of the index it describes, so a reader never mixes two generations
+export function validatemanifest(doc, indexBytes) {
+  const errs = []
+  const stamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
+  if (!doc || doc.schemaVersion !== 1) return ['manifest.json: schemaVersion 1 is required']
+  if (!stamp.test(doc.attempt?.at || '') || !['ok', 'partial', 'failed'].includes(doc.attempt?.outcome)) errs.push('manifest.json: attempt is malformed')
+  if (doc.success?.at != null && !stamp.test(doc.success.at)) errs.push('manifest.json: success is malformed')
+  if (doc.observation?.at != null && !stamp.test(doc.observation.at)) errs.push('manifest.json: observation is malformed')
+  if (doc.releases?.file !== 'asus-releases.json' || !/^[0-9a-f]{64}$/.test(doc.releases?.sha256 || '')) errs.push('manifest.json: releases is malformed')
+  else if (indexBytes && (doc.releases.bytes !== indexBytes.length || doc.releases.sha256 !== createHash('sha256').update(indexBytes).digest('hex'))) errs.push('manifest.json: releases does not match asus-releases.json')
+  return errs
+}
+
 function main() {
   const argv = process.argv.slice(2)
   const file = join(here, '..', 'firmware-db', 'firmware-db.json')
@@ -121,6 +148,10 @@ function main() {
   const errs = validate(bytes, previous, tracked)
   const status = join(here, '..', 'firmware-db', 'status.json')
   if (existsSync(status)) { try { JSON.parse(readFileSync(status, 'utf8')) } catch (e) { errs.push(`status.json invalid JSON: ${e.message}`) } }
+  const asus = join(here, '..', 'firmware-db', 'asus-releases.json')
+  if (existsSync(asus)) { try { errs.push(...validateindex(JSON.parse(readFileSync(asus, 'utf8')))) } catch (e) { errs.push(`asus-releases.json invalid JSON: ${e.message}`) } }
+  const manifest = join(here, '..', 'firmware-db', 'manifest.json')
+  if (existsSync(manifest)) { try { errs.push(...validatemanifest(JSON.parse(readFileSync(manifest, 'utf8')), existsSync(asus) ? readFileSync(asus) : null)) } catch (e) { errs.push(`manifest.json invalid JSON: ${e.message}`) } }
   if (errs.length) { for (const e of errs) console.error(`invalid: ${e}`); console.error('firmware-db.json rejected; do not publish'); process.exit(1) }
   const doc = JSON.parse(bytes)
   const n = CATEGORIES.reduce((a, c) => a + (doc[c] || []).length, 0)

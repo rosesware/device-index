@@ -80,3 +80,42 @@ class Policy(unittest.TestCase):
 
 if __name__=='__main__':
     unittest.main()
+
+import json
+
+ASUS_REPLY=json.dumps({'Status':'SUCCESS','Result':{'Obj':[{'Name':'BIOS','Files':[
+    {'Version':'4004','ReleaseDate':'2026/09/21','IsRelease':'1'},{'Version':'4101','ReleaseDate':'2026/12/01','IsRelease':'0'},
+    {'Version':'3902','ReleaseDate':'2026/05/01','IsRelease':'1'},{'Version':'Beta','ReleaseDate':'2026/12/02','IsRelease':'1'}]},
+    {'Name':'Driver','Files':[{'Version':'9999','ReleaseDate':'2026/12/05','IsRelease':'1'}]}]}})
+TARGETS=[{'id':'asus-tuf-gaming-b650-plus-wifi','model':'TUF GAMING B650-PLUS WIFI'},{'id':'asus-rog-strix-b650e-f-gaming-wifi','model':'ROG STRIX B650E-F GAMING WIFI'}]
+T0=dt.datetime(2026,12,10,4,30,tzinfo=dt.timezone.utc)
+
+class ReleaseIndex(unittest.TestCase):
+    def test_the_stable_release_is_chosen_like_the_static_updater(self):
+        self.assertEqual(sync.asus_release(ASUS_REPLY),{'version':'4004','date':'2026-09-21'})
+        self.assertIsNone(sync.asus_release(json.dumps({'Status':'FAIL'})))
+
+    def test_a_success_carries_the_publication_and_its_own_evidence(self):
+        index=sync.release_index(TARGETS,{'TUF GAMING B650-PLUS WIFI':{'release':{'version':'4004','date':'2026-09-21'},'error':None}},None,T0)
+        e=index['entries']['asus-tuf-gaming-b650-plus-wifi']
+        self.assertEqual((e['version'],e['releaseDate'],e['via'],e['official'],e['state'],e['verifiedAt'],e['checkedAt']),('4004','2026-09-21','asus',True,'updated','2026-12-10T04:30:00Z','2026-12-10T04:30:00Z'))
+        self.assertNotIn('asus-rog-strix-b650e-f-gaming-wifi',index['entries'],'a board with no outcome is not listed')
+
+    def test_the_same_publication_seen_again_is_unchanged_with_todays_check(self):
+        outcome={'TUF GAMING B650-PLUS WIFI':{'release':{'version':'4004','date':'2026-09-21'},'error':None}}
+        first=sync.release_index(TARGETS,outcome,None,T0)
+        again=sync.release_index(TARGETS,outcome,first,T0+dt.timedelta(days=1))
+        e=again['entries']['asus-tuf-gaming-b650-plus-wifi']
+        self.assertEqual((e['state'],e['verifiedAt']),('unchanged','2026-12-11T04:30:00Z'))
+
+    def test_a_failed_attempt_keeps_the_last_observation_and_its_date(self):
+        first=sync.release_index(TARGETS,{'TUF GAMING B650-PLUS WIFI':{'release':{'version':'4004','date':'2026-09-21'},'error':None}},None,T0)
+        failed=sync.release_index(TARGETS,{'TUF GAMING B650-PLUS WIFI':{'release':None,'error':'HTTP Error 451: '}},first,T0+dt.timedelta(days=1))
+        e=failed['entries']['asus-tuf-gaming-b650-plus-wifi']
+        self.assertEqual((e['state'],e['version'],e['verifiedAt'],e['checkedAt']),('failed','4004','2026-12-10T04:30:00Z','2026-12-11T04:30:00Z'))
+        never=sync.release_index(TARGETS,{'TUF GAMING B650-PLUS WIFI':{'release':None,'error':'x'}},None,T0)
+        self.assertEqual(never['entries'],{},'no earlier success, nothing to carry')
+
+    def test_only_the_exact_catalog_model_is_listed(self):
+        index=sync.release_index(TARGETS,{'TUF GAMING B650-PLUS':{'release':{'version':'1','date':None},'error':None}},None,T0)
+        self.assertEqual(index['entries'],{})

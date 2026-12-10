@@ -1,0 +1,48 @@
+# the ASUS release pilot: hourly, reads only the catalog's own ASUS boards from the public ASUS support api (4 requests per run, no D1,
+# no credentials) and publishes firmware-db/asus-releases.json plus firmware-db/manifest.json. it commits only when a publication or a
+# state changed, or when the last write is older than 20 hours, so a quiet hour changes nothing. the full daily scan stays in
+# kore-firmware.yml. the push to main is what the Cloudflare Pages git integration deploys; verify one real deployment before relying on it.
+name: ASUS release pilot
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kore-asus-pilot
+  cancel-in-progress: false
+
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read the ASUS releases
+        id: read
+        run: python3 sincronizacao/tools/asus_pilot.py --catalog firmware-db/firmware-db.json --index firmware-db/asus-releases.json --manifest firmware-db/manifest.json
+
+      - name: Validate the files
+        id: validate
+        if: always()
+        run: node scripts/validate-db.mjs
+
+      # a failed read still publishes its degraded state; a file that does not validate never ships
+      - name: Commit when it changed
+        if: always() && steps.validate.outcome == 'success'
+        run: |
+          if git diff --quiet -- firmware-db/asus-releases.json firmware-db/manifest.json; then
+            echo "no change"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add firmware-db/asus-releases.json firmware-db/manifest.json
+          git commit -m "chore(firmware-db): ASUS release index"
+          git pull --rebase origin main
+          git push
