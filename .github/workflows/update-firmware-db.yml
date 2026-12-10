@@ -1,0 +1,54 @@
+# refreshes firmware-db/firmware-db.json from official vendor sources once a day and on demand. the strict gate
+# (scripts/validate-db.mjs) must pass before anything is committed; the push to main triggers the Cloudflare Pages
+# deploy of firmware-db/. read-only towards vendors: it reads version metadata, never downloads firmware.
+name: Update firmware database
+
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: firmware-db
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies and Playwright Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Test the pipeline
+        run: npm test
+
+      - name: Refresh the database
+        run: node scripts/update-firmware-db.mjs
+
+      - name: Validate before publishing
+        run: node scripts/validate-db.mjs
+
+      - name: Commit and push when it changed
+        run: |
+          if git diff --quiet -- firmware-db/firmware-db.json firmware-db/status.json; then
+            echo "no change"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add firmware-db/firmware-db.json firmware-db/status.json
+          git commit -m "chore(firmware-db): daily refresh from vendor sources"
+          git push

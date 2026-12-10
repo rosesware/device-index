@@ -1,0 +1,153 @@
+{
+  "$comment": "Tracked devices for firmware-db.json. Add a device with one entry under its category and vendor; no code edits. Feeds: msi, asus, amd, nvidia, sandisk, lvfs, manual. A url starting with @ names an entry in pages.",
+  "pages": {
+    "sandisk": "https://support-en.sandisk.com/app/products/downloads/softwaredownloads",
+    "samsung": "https://semiconductor.samsung.com/consumer-storage/support/tools/",
+    "crucial": "https://www.crucial.com/support/storage-executive",
+    "kingston": "https://www.kingston.com/en/support/technical/ssdmanager",
+    "sabrent": "https://sabrent.com/pages/support",
+    "realtekpcie": "https://www.realtek.com/Download/List?cate_id=584",
+    "intelethernet": "https://www.intel.com/content/www/us/en/download/15084/intel-ethernet-adapter-complete-driver-pack.html",
+    "intelarc": "https://www.intel.com/content/www/us/en/download/785597/intel-arc-iris-xe-graphics-windows.html",
+    "geforce": "https://www.nvidia.com/en-us/geforce/drivers/",
+    "amddrivers": "https://www.amd.com/en/support/download/drivers.html",
+    "mchosehub": "https://www.mchose.store/pages/mchose-hub",
+    "elgato": "https://www.elgato.com/us/en/s/downloads",
+    "mysticlight": "https://www.msi.com/Landing/mystic-light-rgb-gaming-pc/download",
+    "intelchipset": "https://www.intel.com/content/www/us/en/download/19347/chipset-inf-utility.html"
+  },
+  "vendors": {
+    "msi": "MSI", "asus": "ASUS", "gigabyte": "Gigabyte", "asrock": "ASRock", "amd": "AMD", "nvidia": "NVIDIA",
+    "intel": "Intel", "realtek": "Realtek", "wd": "WD", "sandisk": "SanDisk", "samsung": "Samsung", "crucial": "Crucial",
+    "kingston": "Kingston", "sabrent": "Sabrent", "elgato": "Elgato", "mchose": "MCHOSE", "epomaker": "Epomaker",
+    "logitech": "Logitech", "razer": "Razer"
+  },
+  "challengedHosts": ["www.msi.com", "www.intel.com", "www.kingston.com"],
+  "motherboards": {
+    "msi": [
+      { "model": "PRO B650M-A WIFI", "code": "7D77" },
+      { "model": "MAG B650 TOMAHAWK WIFI" },
+      { "model": "MAG X870 TOMAHAWK WIFI" },
+      { "model": "MPG B650 CARBON WIFI" }
+    ],
+    "asus": [
+      { "model": "ROG STRIX B650E-F GAMING WIFI", "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-b650e-f-gaming-wifi-model/helpdesk_bios/" },
+      { "model": "TUF GAMING B650-PLUS WIFI", "url": "https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650-plus-wifi/helpdesk_bios/" },
+      { "model": "ROG STRIX X870E-E GAMING WIFI", "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-x870e-e-gaming-wifi/helpdesk_bios/" },
+      { "model": "ROG STRIX Z790-E GAMING WIFI", "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-z790-e-gaming-wifi-model/helpdesk_bios/" }
+    ],
+    "gigabyte": [
+      { "model": "B650 AORUS ELITE AX", "url": "https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-rev-10-11/support#support-dl-bios" }
+    ],
+    "asrock": []
+  },
+  "graphics": {
+    "amd": [
+      { "model": "AMD Radeon RX 7800 XT", "series": "radeon-rx-7000-series" },
+      { "model": "AMD Radeon RX 7900 XTX", "series": "radeon-rx-7000-series" },
+      { "model": "AMD Radeon RX 7900 XT", "series": "radeon-rx-7000-series" },
+      { "model": "AMD Radeon RX 7700 XT", "series": "radeon-rx-7000-series" },
+      { "model": "AMD Radeon RX 9070 XT", "series": "radeon-rx-9000-series" }
+    ],
+    "nvidia": [
+      { "model": "NVIDIA GeForce RTX 5090" },
+      { "model": "NVIDIA GeForce RTX 5080" },
+      { "model": "NVIDIA GeForce RTX 5070 Ti" },
+      { "model": "NVIDIA GeForce RTX 5070" },
+      { "model": "NVIDIA GeForce RTX 5060 Ti" },
+      { "model": "NVIDIA GeForce RTX 4090" },
+      { "model": "NVIDIA GeForce RTX 4080 SUPER" },
+      { "model": "NVIDIA GeForce RTX 4070 SUPER" },
+      { "model": "NVIDIA GeForce RTX 4070" },
+      { "model": "NVIDIA GeForce RTX 4060" }
+    ],
+    "intel": []
+  },
+  "chipsets": {
+    "amd": [
+      { "name": "A620" }, { "name": "B650" }, { "name": "B650E" }, { "name": "B850" },
+      { "name": "X670" }, { "name": "X670E" }, { "name": "X870" }, { "name": "X870E" }
+    ],
+    "intel": [
+      { "series": "600" }, { "series": "700" }, { "series": "800" }
+    ]
+  },
+  "network": {
+    "realtek": [
+      { "id": "realtek-2-5gbe", "model": "Realtek 2.5GbE", "match": { "vendor": "Realtek", "name": "2.5GbE" }, "action": { "kind": "model-page", "label": "Realtek 2.5GbE drivers", "url": "@realtekpcie" } }
+    ],
+    "intel": [
+      { "id": "intel-i225", "model": "Intel Ethernet Controller I225", "match": { "vendor": "Intel", "name": "I225" }, "action": { "kind": "model-page", "label": "Intel I225 Ethernet drivers", "url": "@intelethernet" } },
+      { "id": "intel-i226", "model": "Intel Ethernet Controller I226", "match": { "vendor": "Intel", "name": "I226" }, "action": { "kind": "model-page", "label": "Intel I226 Ethernet drivers", "url": "@intelethernet" } }
+    ]
+  },
+  "storage": {
+    "wd": [
+      { "id": "wd-black-sn770", "model": "WD_BLACK SN770", "feed": "sandisk", "action": { "kind": "brand-tool", "label": "SanDisk Dashboard", "url": "@sandisk" } },
+      { "id": "wd-black-sn850x", "model": "WD_BLACK SN850X", "feed": "sandisk", "action": { "kind": "brand-tool", "label": "SanDisk Dashboard", "url": "@sandisk" } },
+      { "id": "wd-black-sn850", "model": "WD_BLACK SN850", "feed": "sandisk", "action": { "kind": "brand-tool", "label": "SanDisk Dashboard", "url": "@sandisk" } },
+      { "id": "wd-blue-sn580", "model": "WD Blue SN580", "feed": "sandisk", "action": { "kind": "brand-tool", "label": "SanDisk Dashboard", "url": "@sandisk" } },
+      { "id": "wdc-wd10ezex", "model": "WDC WD10EZEX", "action": { "kind": "brand-support", "label": "SanDisk software downloads", "url": "@sandisk" } }
+    ],
+    "sandisk": [
+      { "id": "sandisk-wd-black-sn8100", "model": "WD_BLACK SN8100", "feed": "sandisk", "action": { "kind": "brand-tool", "label": "SanDisk Dashboard", "url": "@sandisk" } }
+    ],
+    "samsung": [
+      { "id": "samsung-990-pro", "model": "Samsung SSD 990 PRO", "action": { "kind": "brand-tool", "label": "Samsung Magician", "url": "@samsung" } },
+      { "id": "samsung-980-pro", "model": "Samsung SSD 980 PRO", "action": { "kind": "brand-tool", "label": "Samsung Magician", "url": "@samsung" } }
+    ],
+    "crucial": [
+      { "id": "crucial-t700", "model": "Crucial T700", "match": { "model": "T700SSD", "contains": true }, "action": { "kind": "brand-tool", "label": "Crucial Storage Executive", "url": "@crucial" } }
+    ],
+    "kingston": [
+      { "id": "kingston-kc3000", "model": "KINGSTON SKC3000", "action": { "kind": "brand-tool", "label": "Kingston SSD Manager", "url": "@kingston" } },
+      { "id": "kingston-nv2", "model": "KINGSTON SNV2S", "action": { "kind": "brand-tool", "label": "Kingston SSD Manager", "url": "@kingston" } }
+    ],
+    "sabrent": [
+      { "id": "sabrent-rocket-4-plus", "model": "Sabrent Rocket 4 Plus", "match": { "model": "Sabrent Rocket 4" }, "action": { "kind": "brand-support", "label": "Sabrent support", "url": "@sabrent" } }
+    ]
+  },
+  "lighting": {
+    "msi": [
+      { "id": "msi-mystic-light", "model": "MSI Mystic Light", "match": { "vid": "1462", "product": "MYSTIC LIGHT" }, "action": { "kind": "brand-tool", "label": "MSI Mystic Light", "url": "@mysticlight" } }
+    ]
+  },
+  "peripherals": {
+    "elgato": [
+      { "id": "elgato-wave-3", "model": "Wave:3", "feed": "lvfs", "match": { "vid": "0FD9", "pid": "0070", "product": "Wave:3" }, "action": { "kind": "brand-tool", "label": "Elgato downloads (Wave Link)", "url": "@elgato" } },
+      { "id": "elgato-stream-deck-mk2", "model": "Stream Deck MK.2", "feed": "lvfs", "match": { "vid": "0FD9", "pid": "0080", "product": "Stream Deck" }, "action": { "kind": "brand-tool", "label": "Elgato downloads (Stream Deck)", "url": "@elgato" } }
+    ],
+    "mchose": [
+      { "id": "mchose-a7-ultra", "vendor": "MCHOSE", "model": "A7 Ultra", "feed": "lvfs", "match": { "vid": "5253", "pid": "1020", "product": "MCHOSE A7 Ultra" }, "action": { "kind": "web-hub", "label": "MCHOSE Web Hub", "url": "@mchosehub" } },
+      { "id": "mchose-x9", "vendor": "MCHOSE", "model": "X9", "feed": "lvfs", "match": { "vid": "3837", "pid": "6045", "product": "MCHOSE X9" }, "action": { "kind": "web-hub", "label": "MCHOSE Web Hub", "url": "@mchosehub" } }
+    ],
+    "epomaker": [
+      { "id": "epomaker-galaxy70", "model": "Galaxy70", "feed": "lvfs", "match": { "vid": "05AC", "pid": "024F", "product": "Galaxy70" }, "action": { "kind": "model-page", "label": "Epomaker Galaxy70 downloads", "url": "https://epomaker.com/blogs/software/epomaker-galaxy70-driver" } }
+    ],
+    "logitech": [
+      { "id": "logitech-unifying-receiver", "model": "Unifying Receiver", "feed": "lvfs", "match": { "vid": "046D", "pid": "C52B", "product": "Unifying Receiver" }, "action": { "kind": "brand-support", "label": "Logitech support", "url": "https://support.logi.com/hc/en-us" } },
+      { "id": "logitech-g-lightspeed", "model": "Logitech G LIGHTSPEED devices", "feed": "lvfs", "match": { "vid": "046D", "product": "LIGHTSPEED" }, "action": { "kind": "brand-tool", "label": "Logitech G HUB", "url": "https://www.logitechg.com/en-us/innovation/g-hub.html" } }
+    ],
+    "razer": [
+      { "id": "razer-deathadder-v3", "model": "DeathAdder V3", "feed": "lvfs", "match": { "vid": "1532", "product": "DeathAdder V3" }, "action": { "kind": "brand-tool", "label": "Razer Synapse", "url": "https://www.razer.com/synapse-4" } }
+    ]
+  },
+  "brandRules": [
+    { "id": "mchose", "brand": "MCHOSE", "categories": ["peripherals"], "match": { "name": "MCHOSE" }, "action": { "kind": "web-hub", "label": "MCHOSE Web Hub", "url": "@mchosehub" } },
+    { "id": "wooting", "brand": "Wooting", "categories": ["peripherals"], "match": { "vid": ["31E3"], "name": "Wooting" }, "action": { "kind": "web-hub", "label": "Wootility Web", "url": "https://wootility.io/" } },
+    { "id": "keychron", "brand": "Keychron", "categories": ["peripherals"], "match": { "vid": ["3434"], "name": "Keychron" }, "action": { "kind": "web-hub", "label": "Keychron Launcher", "url": "https://launcher.keychron.com/" } },
+    { "id": "epomaker", "brand": "Epomaker", "categories": ["peripherals"], "match": { "name": "Epomaker" }, "action": { "kind": "web-hub", "label": "EPOMAKER Hub", "url": "https://hub.epomaker.com/" } },
+    { "id": "atk", "brand": "ATK", "categories": ["peripherals"], "match": { "name": "ATK" }, "action": { "kind": "web-hub", "label": "ATK Hub", "url": "https://hub.atk.pro/" } },
+    { "id": "pulsar", "brand": "Pulsar", "categories": ["peripherals"], "match": { "name": "Pulsar" }, "action": { "kind": "web-hub", "label": "Pulsar web driver", "url": "https://bbb.pulsar.gg/" } },
+    { "id": "lamzu", "brand": "Lamzu", "categories": ["peripherals"], "match": { "name": "LAMZU" }, "action": { "kind": "brand-tool", "label": "LAMZU software downloads", "url": "https://www.lamzu.com/pages/download" } },
+    { "id": "wd-sandisk", "brand": "WD / SanDisk", "categories": ["storage"], "match": { "name": "WD_BLACK|WD Blue|WD Red|WDS|SanDisk" }, "action": { "kind": "brand-tool", "label": "SanDisk Dashboard", "url": "@sandisk" } },
+    { "id": "samsung", "brand": "Samsung", "categories": ["storage"], "match": { "name": "Samsung" }, "action": { "kind": "brand-tool", "label": "Samsung Magician", "url": "@samsung" } },
+    { "id": "crucial", "brand": "Crucial", "categories": ["storage"], "match": { "name": "Crucial|CT\\d+[PT]\\d+SSD" }, "action": { "kind": "brand-tool", "label": "Crucial Storage Executive", "url": "@crucial" } },
+    { "id": "kingston", "brand": "Kingston", "categories": ["storage"], "match": { "name": "Kingston" }, "action": { "kind": "brand-tool", "label": "Kingston SSD Manager", "url": "@kingston" } },
+    { "id": "realtek-ethernet", "brand": "Realtek", "categories": ["network"], "match": { "name": "Realtek.*(GbE|Ethernet)" }, "action": { "kind": "model-page", "label": "Realtek PCIe Ethernet drivers", "url": "@realtekpcie" } },
+    { "id": "intel-ethernet", "brand": "Intel", "categories": ["network"], "match": { "name": "Intel.*Ethernet" }, "action": { "kind": "model-page", "label": "Intel Ethernet drivers", "url": "@intelethernet" } },
+    { "id": "nvidia-geforce", "brand": "NVIDIA", "categories": ["graphics"], "match": { "name": "GeForce" }, "action": { "kind": "brand-support", "label": "NVIDIA GeForce drivers", "url": "@geforce" } },
+    { "id": "intel-arc", "brand": "Intel", "categories": ["graphics"], "match": { "name": "Intel.*Arc" }, "action": { "kind": "brand-support", "label": "Intel Arc graphics drivers", "url": "@intelarc" } },
+    { "id": "amd-radeon", "brand": "AMD", "categories": ["graphics"], "match": { "name": "Radeon" }, "action": { "kind": "brand-support", "label": "AMD Radeon drivers", "url": "@amddrivers" } }
+  ]
+}

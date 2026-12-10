@@ -1,0 +1,14 @@
+{
+  "name": "device-index",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "update": "node scripts/update-firmware-db.mjs",
+    "validate": "node scripts/validate-db.mjs",
+    "test": "node --test scripts/"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}

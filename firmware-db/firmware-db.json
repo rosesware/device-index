@@ -1,0 +1,1126 @@
+{
+  "$schema": "./firmware-db.schema.json",
+  "schemaVersion": 3,
+  "generatedAt": "2026-12-02",
+  "motherboards": [
+    {
+      "id": "asus-rog-strix-b650e-f-gaming-wifi",
+      "vendor": "ASUS",
+      "model": "ROG STRIX B650E-F GAMING WIFI",
+      "match": {
+        "board": "ROG STRIX B650E-F GAMING WIFI"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "ROG STRIX B650E-F GAMING WIFI BIOS",
+      "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-b650e-f-gaming-wifi-model/helpdesk_bios/",
+      "versionCheck": "live",
+      "latestVersion": "4004",
+      "releaseDate": "2026-09-21",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-B650E-F-GAMING-WIFI-ASUS-4004.ZIP?model=ROG%20STRIX%20B650E-F%20GAMING%20WIFI",
+      "source": "ASUS support API"
+    },
+    {
+      "id": "asus-rog-strix-x870e-e-gaming-wifi",
+      "vendor": "ASUS",
+      "model": "ROG STRIX X870E-E GAMING WIFI",
+      "match": {
+        "board": "ROG STRIX X870E-E GAMING WIFI"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "ROG STRIX X870E-E GAMING WIFI BIOS",
+      "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-x870e-e-gaming-wifi/helpdesk_bios/",
+      "versionCheck": "live",
+      "latestVersion": "2604",
+      "releaseDate": "2026-11-26",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-X870E-E-GAMING-WIFI-ASUS-2604.ZIP?model=ROG%20STRIX%20X870E-E%20GAMING%20WIFI",
+      "source": "ASUS support API"
+    },
+    {
+      "id": "asus-rog-strix-z790-e-gaming-wifi",
+      "vendor": "ASUS",
+      "model": "ROG STRIX Z790-E GAMING WIFI",
+      "match": {
+        "board": "ROG STRIX Z790-E GAMING WIFI"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "ROG STRIX Z790-E GAMING WIFI BIOS",
+      "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-z790-e-gaming-wifi-model/helpdesk_bios/",
+      "versionCheck": "live",
+      "latestVersion": "3301",
+      "releaseDate": "2026-11-04",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-Z790-E-GAMING-WIFI-ASUS-3301.zip?model=ROG%20STRIX%20Z790-E%20GAMING%20WIFI",
+      "source": "ASUS support API"
+    },
+    {
+      "id": "asus-tuf-gaming-b650-plus-wifi",
+      "vendor": "ASUS",
+      "model": "TUF GAMING B650-PLUS WIFI",
+      "match": {
+        "board": "TUF GAMING B650-PLUS WIFI"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "TUF GAMING B650-PLUS WIFI BIOS",
+      "url": "https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650-plus-wifi/helpdesk_bios/",
+      "versionCheck": "live",
+      "latestVersion": "4004",
+      "releaseDate": "2026-09-21",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/TUF-GAMING-B650-PLUS-WIFI-ASUS-4004.ZIP?model=TUF%20GAMING%20B650-PLUS%20WIFI",
+      "source": "ASUS support API"
+    },
+    {
+      "id": "gigabyte-b650-aorus-elite-ax",
+      "vendor": "Gigabyte",
+      "model": "B650 AORUS ELITE AX",
+      "match": {
+        "board": "B650 AORUS ELITE AX"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "B650 AORUS ELITE AX BIOS",
+      "url": "https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-rev-10-11/support#support-dl-bios",
+      "versionCheck": "manual",
+      "source": "Gigabyte support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "msi-mag-b650-tomahawk-wifi",
+      "vendor": "MSI",
+      "model": "MAG B650 TOMAHAWK WIFI",
+      "match": {
+        "board": "MAG B650 TOMAHAWK WIFI"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "MAG B650 TOMAHAWK WIFI BIOS",
+      "url": "https://www.msi.com/Motherboard/MAG-B650-TOMAHAWK-WIFI/support#bios",
+      "versionCheck": "live",
+      "latestVersion": "1.R3",
+      "releaseDate": "2026-09-09",
+      "directDownloadUrl": "https://download.msi.com/bos_exe/mb/7D75v1R3.zip",
+      "source": "MSI support API"
+    },
+    {
+      "id": "msi-mag-x870-tomahawk-wifi",
+      "vendor": "MSI",
+      "model": "MAG X870 TOMAHAWK WIFI",
+      "match": {
+        "board": "MAG X870 TOMAHAWK WIFI"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "MAG X870 TOMAHAWK WIFI BIOS",
+      "url": "https://www.msi.com/Motherboard/MAG-X870-TOMAHAWK-WIFI/support#bios",
+      "versionCheck": "manual",
+      "source": "MSI support",
+      "note": "MSI support API refused this client"
+    },
+    {
+      "id": "msi-mpg-b650-carbon-wifi",
+      "vendor": "MSI",
+      "model": "MPG B650 CARBON WIFI",
+      "match": {
+        "board": "MPG B650 CARBON WIFI"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "MPG B650 CARBON WIFI BIOS",
+      "url": "https://www.msi.com/Motherboard/MPG-B650-CARBON-WIFI/support#bios",
+      "versionCheck": "live",
+      "latestVersion": "1.L3",
+      "releaseDate": "2026-09-11",
+      "directDownloadUrl": "https://download.msi.com/bos_exe/mb/7D74v1L3.zip",
+      "source": "MSI support API"
+    },
+    {
+      "id": "msi-pro-b650m-a-wifi",
+      "vendor": "MSI",
+      "model": "PRO B650M-A WIFI",
+      "match": {
+        "board": "PRO B650M-A WIFI",
+        "code": "7D77"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "PRO B650M-A WIFI BIOS",
+      "url": "https://www.msi.com/Motherboard/PRO-B650M-A-WIFI/support#bios",
+      "versionCheck": "live",
+      "latestVersion": "1.T3",
+      "releaseDate": "2026-09-11",
+      "directDownloadUrl": "https://download.msi.com/bos_exe/mb/7D77v1T3.zip",
+      "source": "MSI support API"
+    }
+  ],
+  "storage": [
+    {
+      "id": "crucial-t700",
+      "vendor": "Crucial",
+      "model": "Crucial T700",
+      "match": {
+        "model": "T700SSD",
+        "contains": true
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "Crucial Storage Executive",
+      "url": "https://www.crucial.com/support/storage-executive",
+      "versionCheck": "manual",
+      "source": "Crucial support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "kingston-kc3000",
+      "vendor": "Kingston",
+      "model": "KINGSTON SKC3000",
+      "match": {
+        "model": "KINGSTON SKC3000"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "Kingston SSD Manager",
+      "url": "https://www.kingston.com/en/support/technical/ssdmanager",
+      "versionCheck": "manual",
+      "source": "Kingston support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "kingston-nv2",
+      "vendor": "Kingston",
+      "model": "KINGSTON SNV2S",
+      "match": {
+        "model": "KINGSTON SNV2S"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "Kingston SSD Manager",
+      "url": "https://www.kingston.com/en/support/technical/ssdmanager",
+      "versionCheck": "manual",
+      "source": "Kingston support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "sabrent-rocket-4-plus",
+      "vendor": "Sabrent",
+      "model": "Sabrent Rocket 4 Plus",
+      "match": {
+        "model": "Sabrent Rocket 4"
+      },
+      "actionKind": "brand-support",
+      "actionLabel": "Sabrent support",
+      "url": "https://sabrent.com/pages/support",
+      "versionCheck": "manual",
+      "source": "Sabrent support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "samsung-980-pro",
+      "vendor": "Samsung",
+      "model": "Samsung SSD 980 PRO",
+      "match": {
+        "model": "Samsung SSD 980 PRO"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "Samsung Magician",
+      "url": "https://semiconductor.samsung.com/consumer-storage/support/tools/",
+      "versionCheck": "manual",
+      "source": "Samsung support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "samsung-990-pro",
+      "vendor": "Samsung",
+      "model": "Samsung SSD 990 PRO",
+      "match": {
+        "model": "Samsung SSD 990 PRO"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "Samsung Magician",
+      "url": "https://semiconductor.samsung.com/consumer-storage/support/tools/",
+      "versionCheck": "manual",
+      "source": "Samsung support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "sandisk-wd-black-sn8100",
+      "vendor": "SanDisk",
+      "model": "WD_BLACK SN8100",
+      "match": {
+        "model": "WD_BLACK SN8100"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "SanDisk Dashboard",
+      "url": "https://support-en.sandisk.com/app/products/downloads/softwaredownloads",
+      "versionCheck": "live",
+      "latestVersion": "830ZRR0A",
+      "releaseDate": null,
+      "source": "SanDisk Dashboard catalog"
+    },
+    {
+      "id": "wd-black-sn770",
+      "vendor": "WD",
+      "model": "WD_BLACK SN770",
+      "match": {
+        "model": "WD_BLACK SN770"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "SanDisk Dashboard",
+      "url": "https://support-en.sandisk.com/app/products/downloads/softwaredownloads",
+      "versionCheck": "live",
+      "latestVersion": "731150WD",
+      "releaseDate": null,
+      "source": "SanDisk Dashboard catalog"
+    },
+    {
+      "id": "wd-black-sn850",
+      "vendor": "WD",
+      "model": "WD_BLACK SN850",
+      "match": {
+        "model": "WD_BLACK SN850"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "SanDisk Dashboard",
+      "url": "https://support-en.sandisk.com/app/products/downloads/softwaredownloads",
+      "versionCheck": "live",
+      "latestVersion": "615400WD",
+      "releaseDate": null,
+      "source": "SanDisk Dashboard catalog"
+    },
+    {
+      "id": "wd-black-sn850x",
+      "vendor": "WD",
+      "model": "WD_BLACK SN850X",
+      "match": {
+        "model": "WD_BLACK SN850X"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "SanDisk Dashboard",
+      "url": "https://support-en.sandisk.com/app/products/downloads/softwaredownloads",
+      "versionCheck": "live",
+      "latestVersion": "638211WD",
+      "releaseDate": null,
+      "source": "SanDisk Dashboard catalog"
+    },
+    {
+      "id": "wd-blue-sn580",
+      "vendor": "WD",
+      "model": "WD Blue SN580",
+      "match": {
+        "model": "WD Blue SN580"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "SanDisk Dashboard",
+      "url": "https://support-en.sandisk.com/app/products/downloads/softwaredownloads",
+      "versionCheck": "live",
+      "latestVersion": "281070WD",
+      "releaseDate": null,
+      "source": "SanDisk Dashboard catalog"
+    },
+    {
+      "id": "wdc-wd10ezex",
+      "vendor": "WD",
+      "model": "WDC WD10EZEX",
+      "match": {
+        "model": "WDC WD10EZEX"
+      },
+      "actionKind": "brand-support",
+      "actionLabel": "SanDisk software downloads",
+      "url": "https://support-en.sandisk.com/app/products/downloads/softwaredownloads",
+      "versionCheck": "manual",
+      "source": "WD support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    }
+  ],
+  "graphics": [
+    {
+      "id": "amd-radeon-rx-7700-xt",
+      "vendor": "AMD",
+      "model": "AMD Radeon RX 7700 XT",
+      "match": {
+        "name": "Radeon RX 7700 XT"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "RX 7700 XT drivers",
+      "url": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7700-xt.html",
+      "versionCheck": "live",
+      "latestVersion": "26.11.2",
+      "releaseDate": "2026-11-18",
+      "source": "AMD driver page"
+    },
+    {
+      "id": "amd-radeon-rx-7800-xt",
+      "vendor": "AMD",
+      "model": "AMD Radeon RX 7800 XT",
+      "match": {
+        "name": "Radeon RX 7800 XT"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "RX 7800 XT drivers",
+      "url": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7800-xt.html",
+      "versionCheck": "live",
+      "latestVersion": "26.11.2",
+      "releaseDate": "2026-11-18",
+      "source": "AMD driver page"
+    },
+    {
+      "id": "amd-radeon-rx-7900-xt",
+      "vendor": "AMD",
+      "model": "AMD Radeon RX 7900 XT",
+      "match": {
+        "name": "Radeon RX 7900 XT"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "RX 7900 XT drivers",
+      "url": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7900-xt.html",
+      "versionCheck": "live",
+      "latestVersion": "26.11.2",
+      "releaseDate": "2026-11-18",
+      "source": "AMD driver page"
+    },
+    {
+      "id": "amd-radeon-rx-7900-xtx",
+      "vendor": "AMD",
+      "model": "AMD Radeon RX 7900 XTX",
+      "match": {
+        "name": "Radeon RX 7900 XTX"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "RX 7900 XTX drivers",
+      "url": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7900-xtx.html",
+      "versionCheck": "live",
+      "latestVersion": "26.11.2",
+      "releaseDate": "2026-11-18",
+      "source": "AMD driver page"
+    },
+    {
+      "id": "amd-radeon-rx-9070-xt",
+      "vendor": "AMD",
+      "model": "AMD Radeon RX 9070 XT",
+      "match": {
+        "name": "Radeon RX 9070 XT"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "RX 9070 XT drivers",
+      "url": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-9000-series/amd-radeon-rx-9070-xt.html",
+      "versionCheck": "live",
+      "latestVersion": "26.11.2",
+      "releaseDate": "2026-11-18",
+      "source": "AMD driver page"
+    },
+    {
+      "id": "nvidia-geforce-rtx-4060",
+      "vendor": "NVIDIA",
+      "model": "NVIDIA GeForce RTX 4060",
+      "match": {
+        "name": "GeForce RTX 4060"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "GeForce Game Ready drivers",
+      "url": "https://www.nvidia.com/en-us/geforce/drivers/",
+      "versionCheck": "live",
+      "latestVersion": "621.47",
+      "releaseDate": "2026-12-01",
+      "source": "NVIDIA driver lookup"
+    },
+    {
+      "id": "nvidia-geforce-rtx-4070",
+      "vendor": "NVIDIA",
+      "model": "NVIDIA GeForce RTX 4070",
+      "match": {
+        "name": "GeForce RTX 4070"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "GeForce Game Ready drivers",
+      "url": "https://www.nvidia.com/en-us/geforce/drivers/",
+      "versionCheck": "live",
+      "latestVersion": "621.47",
+      "releaseDate": "2026-12-01",
+      "source": "NVIDIA driver lookup"
+    },
+    {
+      "id": "nvidia-geforce-rtx-4070-super",
+      "vendor": "NVIDIA",
+      "model": "NVIDIA GeForce RTX 4070 SUPER",
+      "match": {
+        "name": "GeForce RTX 4070 SUPER"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "GeForce Game Ready drivers",
+      "url": "https://www.nvidia.com/en-us/geforce/drivers/",
+      "versionCheck": "live",
+      "latestVersion": "621.47",
+      "releaseDate": "2026-12-01",
+      "source": "NVIDIA driver lookup"
+    },
+    {
+      "id": "nvidia-geforce-rtx-4080-super",
+      "vendor": "NVIDIA",
+      "model": "NVIDIA GeForce RTX 4080 SUPER",
+      "match": {
+        "name": "GeForce RTX 4080 SUPER"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "GeForce Game Ready drivers",
+      "url": "https://www.nvidia.com/en-us/geforce/drivers/",
+      "versionCheck": "live",
+      "latestVersion": "621.47",
+      "releaseDate": "2026-12-01",
+      "source": "NVIDIA driver lookup"
+    },
+    {
+      "id": "nvidia-geforce-rtx-4090",
+      "vendor": "NVIDIA",
+      "model": "NVIDIA GeForce RTX 4090",
+      "match": {
+        "name": "GeForce RTX 4090"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "GeForce Game Ready drivers",
+      "url": "https://www.nvidia.com/en-us/geforce/drivers/",
+      "versionCheck": "live",
+      "latestVersion": "621.47",
+      "releaseDate": "2026-12-01",
+      "source": "NVIDIA driver lookup"
+    },
+    {
+      "id": "nvidia-geforce-rtx-5060-ti",
+      "vendor": "NVIDIA",
+      "model": "NVIDIA GeForce RTX 5060 Ti",
+      "match": {
+        "name": "GeForce RTX 5060 Ti"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "GeForce Game Ready drivers",
+      "url": "https://www.nvidia.com/en-us/geforce/drivers/",
+      "versionCheck": "live",
+      "latestVersion": "621.47",
+      "releaseDate": "2026-12-01",
+      "source": "NVIDIA driver lookup"
+    },
+    {
+      "id": "nvidia-geforce-rtx-5070",
+      "vendor": "NVIDIA",
+      "model": "NVIDIA GeForce RTX 5070",
+      "match": {
+        "name": "GeForce RTX 5070"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "GeForce Game Ready drivers",
+      "url": "https://www.nvidia.com/en-us/geforce/drivers/",
+      "versionCheck": "live",
+      "latestVersion": "621.47",
+      "releaseDate": "2026-12-01",
+      "source": "NVIDIA driver lookup"
+    },
+    {
+      "id": "nvidia-geforce-rtx-5070-ti",
+      "vendor": "NVIDIA",
+      "model": "NVIDIA GeForce RTX 5070 Ti",
+      "match": {
+        "name": "GeForce RTX 5070 Ti"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "GeForce Game Ready drivers",
+      "url": "https://www.nvidia.com/en-us/geforce/drivers/",
+      "versionCheck": "live",
+      "latestVersion": "621.47",
+      "releaseDate": "2026-12-01",
+      "source": "NVIDIA driver lookup"
+    },
+    {
+      "id": "nvidia-geforce-rtx-5080",
+      "vendor": "NVIDIA",
+      "model": "NVIDIA GeForce RTX 5080",
+      "match": {
+        "name": "GeForce RTX 5080"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "GeForce Game Ready drivers",
+      "url": "https://www.nvidia.com/en-us/geforce/drivers/",
+      "versionCheck": "live",
+      "latestVersion": "621.47",
+      "releaseDate": "2026-12-01",
+      "source": "NVIDIA driver lookup"
+    },
+    {
+      "id": "nvidia-geforce-rtx-5090",
+      "vendor": "NVIDIA",
+      "model": "NVIDIA GeForce RTX 5090",
+      "match": {
+        "name": "GeForce RTX 5090"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "GeForce Game Ready drivers",
+      "url": "https://www.nvidia.com/en-us/geforce/drivers/",
+      "versionCheck": "live",
+      "latestVersion": "621.47",
+      "releaseDate": "2026-12-01",
+      "source": "NVIDIA driver lookup"
+    }
+  ],
+  "network": [
+    {
+      "id": "intel-i225",
+      "vendor": "Intel",
+      "model": "Intel Ethernet Controller I225",
+      "match": {
+        "vendor": "Intel",
+        "name": "I225"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "Intel I225 Ethernet drivers",
+      "url": "https://www.intel.com/content/www/us/en/download/15084/intel-ethernet-adapter-complete-driver-pack.html",
+      "versionCheck": "manual",
+      "source": "Intel support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "intel-i226",
+      "vendor": "Intel",
+      "model": "Intel Ethernet Controller I226",
+      "match": {
+        "vendor": "Intel",
+        "name": "I226"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "Intel I226 Ethernet drivers",
+      "url": "https://www.intel.com/content/www/us/en/download/15084/intel-ethernet-adapter-complete-driver-pack.html",
+      "versionCheck": "manual",
+      "source": "Intel support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "realtek-2-5gbe",
+      "vendor": "Realtek",
+      "model": "Realtek 2.5GbE",
+      "match": {
+        "vendor": "Realtek",
+        "name": "2.5GbE"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "Realtek 2.5GbE drivers",
+      "url": "https://www.realtek.com/Download/List?cate_id=584",
+      "versionCheck": "manual",
+      "source": "Realtek support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    }
+  ],
+  "chipsets": [
+    {
+      "id": "amd-a620-chipset",
+      "vendor": "AMD",
+      "model": "AMD A620 chipset",
+      "match": {
+        "vendor": "AMD",
+        "name": "A620"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "AMD A620 chipset drivers",
+      "url": "https://www.amd.com/en/support/downloads/drivers.html/chipsets/am5/a620.html",
+      "versionCheck": "manual",
+      "source": "AMD support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "amd-b650-chipset",
+      "vendor": "AMD",
+      "model": "AMD B650 chipset",
+      "match": {
+        "vendor": "AMD",
+        "name": "B650"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "AMD B650 chipset drivers",
+      "url": "https://www.amd.com/en/support/downloads/drivers.html/chipsets/am5/b650.html",
+      "versionCheck": "manual",
+      "source": "AMD support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "amd-b650e-chipset",
+      "vendor": "AMD",
+      "model": "AMD B650E chipset",
+      "match": {
+        "vendor": "AMD",
+        "name": "B650E"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "AMD B650E chipset drivers",
+      "url": "https://www.amd.com/en/support/downloads/drivers.html/chipsets/am5/b650e.html",
+      "versionCheck": "manual",
+      "source": "AMD support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "amd-b850-chipset",
+      "vendor": "AMD",
+      "model": "AMD B850 chipset",
+      "match": {
+        "vendor": "AMD",
+        "name": "B850"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "AMD B850 chipset drivers",
+      "url": "https://www.amd.com/en/support/downloads/drivers.html/chipsets/am5/b850.html",
+      "versionCheck": "manual",
+      "source": "AMD support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "amd-x670-chipset",
+      "vendor": "AMD",
+      "model": "AMD X670 chipset",
+      "match": {
+        "vendor": "AMD",
+        "name": "X670"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "AMD X670 chipset drivers",
+      "url": "https://www.amd.com/en/support/downloads/drivers.html/chipsets/am5/x670.html",
+      "versionCheck": "manual",
+      "source": "AMD support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "amd-x670e-chipset",
+      "vendor": "AMD",
+      "model": "AMD X670E chipset",
+      "match": {
+        "vendor": "AMD",
+        "name": "X670E"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "AMD X670E chipset drivers",
+      "url": "https://www.amd.com/en/support/downloads/drivers.html/chipsets/am5/x670e.html",
+      "versionCheck": "manual",
+      "source": "AMD support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "amd-x870-chipset",
+      "vendor": "AMD",
+      "model": "AMD X870 chipset",
+      "match": {
+        "vendor": "AMD",
+        "name": "X870"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "AMD X870 chipset drivers",
+      "url": "https://www.amd.com/en/support/downloads/drivers.html/chipsets/am5/x870.html",
+      "versionCheck": "manual",
+      "source": "AMD support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "amd-x870e-chipset",
+      "vendor": "AMD",
+      "model": "AMD X870E chipset",
+      "match": {
+        "vendor": "AMD",
+        "name": "X870E"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "AMD X870E chipset drivers",
+      "url": "https://www.amd.com/en/support/downloads/drivers.html/chipsets/am5/x870e.html",
+      "versionCheck": "manual",
+      "source": "AMD support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "intel-600-series-chipset",
+      "vendor": "Intel",
+      "model": "Intel 600 Series chipset",
+      "match": {
+        "vendor": "Intel",
+        "name": "600 Series"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "Intel Chipset INF Utility",
+      "url": "https://www.intel.com/content/www/us/en/download/19347/chipset-inf-utility.html",
+      "versionCheck": "manual",
+      "source": "Intel support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "intel-700-series-chipset",
+      "vendor": "Intel",
+      "model": "Intel 700 Series chipset",
+      "match": {
+        "vendor": "Intel",
+        "name": "700 Series"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "Intel Chipset INF Utility",
+      "url": "https://www.intel.com/content/www/us/en/download/19347/chipset-inf-utility.html",
+      "versionCheck": "manual",
+      "source": "Intel support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "intel-800-series-chipset",
+      "vendor": "Intel",
+      "model": "Intel 800 Series chipset",
+      "match": {
+        "vendor": "Intel",
+        "name": "800 Series"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "Intel Chipset INF Utility",
+      "url": "https://www.intel.com/content/www/us/en/download/19347/chipset-inf-utility.html",
+      "versionCheck": "manual",
+      "source": "Intel support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    }
+  ],
+  "lighting": [
+    {
+      "id": "msi-mystic-light",
+      "vendor": "MSI",
+      "model": "MSI Mystic Light",
+      "match": {
+        "vid": "1462",
+        "product": "MYSTIC LIGHT"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "MSI Mystic Light",
+      "url": "https://www.msi.com/Landing/mystic-light-rgb-gaming-pc/download",
+      "versionCheck": "manual",
+      "source": "MSI support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    }
+  ],
+  "peripherals": [
+    {
+      "id": "elgato-stream-deck-mk2",
+      "vendor": "Elgato",
+      "model": "Stream Deck MK.2",
+      "match": {
+        "vid": "0FD9",
+        "pid": "0080",
+        "product": "Stream Deck"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "Elgato downloads (Stream Deck)",
+      "url": "https://www.elgato.com/us/en/s/downloads",
+      "versionCheck": "manual",
+      "source": "Elgato support",
+      "note": "Not published on LVFS; the vendor ships firmware through its own tool"
+    },
+    {
+      "id": "elgato-wave-3",
+      "vendor": "Elgato",
+      "model": "Wave:3",
+      "match": {
+        "vid": "0FD9",
+        "pid": "0070",
+        "product": "Wave:3"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "Elgato downloads (Wave Link)",
+      "url": "https://www.elgato.com/us/en/s/downloads",
+      "versionCheck": "manual",
+      "source": "Elgato support",
+      "note": "Not published on LVFS; the vendor ships firmware through its own tool"
+    },
+    {
+      "id": "epomaker-galaxy70",
+      "vendor": "Epomaker",
+      "model": "Galaxy70",
+      "match": {
+        "vid": "05AC",
+        "pid": "024F",
+        "product": "Galaxy70"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "Epomaker Galaxy70 downloads",
+      "url": "https://epomaker.com/blogs/software/epomaker-galaxy70-driver",
+      "versionCheck": "manual",
+      "source": "Epomaker support",
+      "note": "Not published on LVFS; the vendor ships firmware through its own tool"
+    },
+    {
+      "id": "logitech-g-lightspeed",
+      "vendor": "Logitech",
+      "model": "Logitech G LIGHTSPEED devices",
+      "match": {
+        "vid": "046D",
+        "product": "LIGHTSPEED"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "Logitech G HUB",
+      "url": "https://www.logitechg.com/en-us/innovation/g-hub.html",
+      "versionCheck": "manual",
+      "source": "Logitech support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    },
+    {
+      "id": "logitech-unifying-receiver",
+      "vendor": "Logitech",
+      "model": "Unifying Receiver",
+      "match": {
+        "vid": "046D",
+        "pid": "C52B",
+        "product": "Unifying Receiver"
+      },
+      "actionKind": "brand-support",
+      "actionLabel": "Logitech support",
+      "url": "https://support.logi.com/hc/en-us",
+      "versionCheck": "manual",
+      "source": "Logitech support",
+      "note": "Not published on LVFS; the vendor ships firmware through its own tool"
+    },
+    {
+      "id": "mchose-a7-ultra",
+      "vendor": "MCHOSE",
+      "model": "A7 Ultra",
+      "match": {
+        "vid": "5253",
+        "pid": "1020",
+        "product": "MCHOSE A7 Ultra"
+      },
+      "actionKind": "web-hub",
+      "actionLabel": "MCHOSE Web Hub",
+      "url": "https://www.mchose.store/pages/mchose-hub",
+      "versionCheck": "manual",
+      "source": "MCHOSE support",
+      "note": "Not published on LVFS; the vendor ships firmware through its own tool"
+    },
+    {
+      "id": "mchose-x9",
+      "vendor": "MCHOSE",
+      "model": "X9",
+      "match": {
+        "vid": "3837",
+        "pid": "6045",
+        "product": "MCHOSE X9"
+      },
+      "actionKind": "web-hub",
+      "actionLabel": "MCHOSE Web Hub",
+      "url": "https://www.mchose.store/pages/mchose-hub",
+      "versionCheck": "manual",
+      "source": "MCHOSE support",
+      "note": "Not published on LVFS; the vendor ships firmware through its own tool"
+    },
+    {
+      "id": "razer-deathadder-v3",
+      "vendor": "Razer",
+      "model": "DeathAdder V3",
+      "match": {
+        "vid": "1532",
+        "product": "DeathAdder V3"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "Razer Synapse",
+      "url": "https://www.razer.com/synapse-4",
+      "versionCheck": "manual",
+      "source": "Razer support",
+      "note": "Vendor publishes no machine-readable firmware version"
+    }
+  ],
+  "brandRules": [
+    {
+      "id": "amd-radeon",
+      "brand": "AMD",
+      "categories": [
+        "graphics"
+      ],
+      "match": {
+        "name": "Radeon"
+      },
+      "actionKind": "brand-support",
+      "actionLabel": "AMD Radeon drivers",
+      "url": "https://www.amd.com/en/support/download/drivers.html"
+    },
+    {
+      "id": "atk",
+      "brand": "ATK",
+      "categories": [
+        "peripherals"
+      ],
+      "match": {
+        "name": "ATK"
+      },
+      "actionKind": "web-hub",
+      "actionLabel": "ATK Hub",
+      "url": "https://hub.atk.pro/"
+    },
+    {
+      "id": "crucial",
+      "brand": "Crucial",
+      "categories": [
+        "storage"
+      ],
+      "match": {
+        "name": "Crucial|CT\\d+[PT]\\d+SSD"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "Crucial Storage Executive",
+      "url": "https://www.crucial.com/support/storage-executive"
+    },
+    {
+      "id": "epomaker",
+      "brand": "Epomaker",
+      "categories": [
+        "peripherals"
+      ],
+      "match": {
+        "name": "Epomaker"
+      },
+      "actionKind": "web-hub",
+      "actionLabel": "EPOMAKER Hub",
+      "url": "https://hub.epomaker.com/"
+    },
+    {
+      "id": "intel-arc",
+      "brand": "Intel",
+      "categories": [
+        "graphics"
+      ],
+      "match": {
+        "name": "Intel.*Arc"
+      },
+      "actionKind": "brand-support",
+      "actionLabel": "Intel Arc graphics drivers",
+      "url": "https://www.intel.com/content/www/us/en/download/785597/intel-arc-iris-xe-graphics-windows.html"
+    },
+    {
+      "id": "intel-ethernet",
+      "brand": "Intel",
+      "categories": [
+        "network"
+      ],
+      "match": {
+        "name": "Intel.*Ethernet"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "Intel Ethernet drivers",
+      "url": "https://www.intel.com/content/www/us/en/download/15084/intel-ethernet-adapter-complete-driver-pack.html"
+    },
+    {
+      "id": "keychron",
+      "brand": "Keychron",
+      "categories": [
+        "peripherals"
+      ],
+      "match": {
+        "vid": [
+          "3434"
+        ],
+        "name": "Keychron"
+      },
+      "actionKind": "web-hub",
+      "actionLabel": "Keychron Launcher",
+      "url": "https://launcher.keychron.com/"
+    },
+    {
+      "id": "kingston",
+      "brand": "Kingston",
+      "categories": [
+        "storage"
+      ],
+      "match": {
+        "name": "Kingston"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "Kingston SSD Manager",
+      "url": "https://www.kingston.com/en/support/technical/ssdmanager"
+    },
+    {
+      "id": "lamzu",
+      "brand": "Lamzu",
+      "categories": [
+        "peripherals"
+      ],
+      "match": {
+        "name": "LAMZU"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "LAMZU software downloads",
+      "url": "https://www.lamzu.com/pages/download"
+    },
+    {
+      "id": "mchose",
+      "brand": "MCHOSE",
+      "categories": [
+        "peripherals"
+      ],
+      "match": {
+        "name": "MCHOSE"
+      },
+      "actionKind": "web-hub",
+      "actionLabel": "MCHOSE Web Hub",
+      "url": "https://www.mchose.store/pages/mchose-hub"
+    },
+    {
+      "id": "nvidia-geforce",
+      "brand": "NVIDIA",
+      "categories": [
+        "graphics"
+      ],
+      "match": {
+        "name": "GeForce"
+      },
+      "actionKind": "brand-support",
+      "actionLabel": "NVIDIA GeForce drivers",
+      "url": "https://www.nvidia.com/en-us/geforce/drivers/"
+    },
+    {
+      "id": "pulsar",
+      "brand": "Pulsar",
+      "categories": [
+        "peripherals"
+      ],
+      "match": {
+        "name": "Pulsar"
+      },
+      "actionKind": "web-hub",
+      "actionLabel": "Pulsar web driver",
+      "url": "https://bbb.pulsar.gg/"
+    },
+    {
+      "id": "realtek-ethernet",
+      "brand": "Realtek",
+      "categories": [
+        "network"
+      ],
+      "match": {
+        "name": "Realtek.*(GbE|Ethernet)"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "Realtek PCIe Ethernet drivers",
+      "url": "https://www.realtek.com/Download/List?cate_id=584"
+    },
+    {
+      "id": "samsung",
+      "brand": "Samsung",
+      "categories": [
+        "storage"
+      ],
+      "match": {
+        "name": "Samsung"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "Samsung Magician",
+      "url": "https://semiconductor.samsung.com/consumer-storage/support/tools/"
+    },
+    {
+      "id": "wd-sandisk",
+      "brand": "WD / SanDisk",
+      "categories": [
+        "storage"
+      ],
+      "match": {
+        "name": "WD_BLACK|WD Blue|WD Red|WDS|SanDisk"
+      },
+      "actionKind": "brand-tool",
+      "actionLabel": "SanDisk Dashboard",
+      "url": "https://support-en.sandisk.com/app/products/downloads/softwaredownloads"
+    },
+    {
+      "id": "wooting",
+      "brand": "Wooting",
+      "categories": [
+        "peripherals"
+      ],
+      "match": {
+        "vid": [
+          "31E3"
+        ],
+        "name": "Wooting"
+      },
+      "actionKind": "web-hub",
+      "actionLabel": "Wootility Web",
+      "url": "https://wootility.io/"
+    }
+  ]
+}

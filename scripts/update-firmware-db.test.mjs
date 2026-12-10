@@ -1,0 +1,173 @@
+// firmware-db schema, resolver and updater tests: the committed database validates, every live version is strict, every
+// destination is a typed https link, the 4-tier resolver picks the most specific one, a vendor outage keeps last-known-good
+// entries, and nothing in the pipeline touches Windows Update. no network: the updater's fetch is replaced by a stub that
+// fails like an unreachable vendor.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const { validatedb, entryfor, applymanifest } = require('./lib/firmware-manifest.cjs')
+const { newer } = require('./lib/firmware-check.cjs')
+const dburl = new URL('../firmware-db/firmware-db.json', import.meta.url)
+const db = JSON.parse(readFileSync(dburl, 'utf8'))
+const cats = ['motherboards', 'storage', 'graphics', 'network', 'chipsets', 'lighting', 'peripherals']
+const all = cats.flatMap((k) => db[k])
+const kinds = ['web-hub', 'model-page', 'brand-tool', 'brand-support']
+
+test('the committed database is schemaVersion 3 and every entry and brand rule survives validation', () => {
+  assert.equal(db.schemaVersion, 3)
+  const v = validatedb(db)
+  assert.ok(v)
+  assert.equal(v.entries.length, all.length)
+  assert.equal(v.rules.length, db.brandRules.length)
+  assert.match(db.generatedAt, /^\d{4}-\d{2}-\d{2}$/)
+})
+
+test('every entry and rule has a typed https destination; live entries carry a strict version, manual ones none', () => {
+  for (const e of [...all, ...db.brandRules]) {
+    assert.ok(kinds.includes(e.actionKind), e.id)
+    assert.ok(e.actionLabel && e.actionLabel.length <= 80, e.id)
+    assert.match(e.url, /^https:\/\//, e.id)
+    assert.equal(e.supportUrl, undefined, e.id)
+    assert.equal(e.downloadUrl, undefined, e.id)
+  }
+  for (const e of all) {
+    if (e.versionCheck === 'live') { assert.match(e.latestVersion, /^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$/, e.id); assert.ok(e.source, e.id) }
+    else { assert.equal(e.latestVersion, undefined, e.id); assert.equal(e.directDownloadUrl, undefined, e.id) }
+    if (e.directDownloadUrl) assert.match(e.directDownloadUrl, /^https:\/\/(download\.msi\.com|dlcdnets\.asus\.com|fwupd\.org|cdn\.fwupd\.org)\//, e.id)
+  }
+  assert.equal(new Set(all.map((e) => e.id)).size, all.length)
+})
+
+test('the published files carry no product or repository branding', () => {
+  for (const f of ['firmware-db.json', 'firmware-db.schema.json', '_headers', 'robots.txt']) {
+    const s = readFileSync(new URL(`../firmware-db/${f}`, import.meta.url), 'utf8')
+    assert.ok(!/zurus|rosesware|github/i.test(s), f)
+  }
+})
+
+test('matching: board by name, drive by model at a word boundary, USB by VID:PID, adapters by whole words', () => {
+  const v = validatedb(db)
+  assert.equal(entryfor(v, { target: 'board', name: 'PRO B650M-A WIFI' })?.id, 'msi-pro-b650m-a-wifi')
+  assert.equal(entryfor(v, { target: 'storage', key: 'WD_BLACK SN850X 2000GB' })?.id, 'wd-black-sn850x')
+  assert.equal(entryfor(v, { target: 'storage', key: 'WD_BLACK SN850 1TB' })?.id, 'wd-black-sn850')
+  assert.equal(entryfor(v, { target: 'storage', key: 'CT2000T700SSD3' })?.id, 'crucial-t700')
+  assert.equal(entryfor(v, { target: 'peripheral', vid: '0FD9', pid: '0070', name: 'Elgato Wave:3' })?.id, 'elgato-wave-3')
+  assert.equal(entryfor(v, { target: 'gpu', name: 'AMD Radeon RX 7800 XT' })?.id, 'amd-radeon-rx-7800-xt')
+  assert.equal(entryfor(v, { target: 'gpu', name: 'AMD Radeon RX 7900 XTX' })?.id, 'amd-radeon-rx-7900-xtx', 'XT never shadows XTX')
+  assert.equal(entryfor(v, { target: 'network', name: 'Realtek Gaming 2.5GbE Family Controller' })?.id, 'realtek-2-5gbe')
+  assert.equal(entryfor(v, { target: 'peripheral', vid: '1462', pid: '7D77', name: 'MYSTIC LIGHT' })?.id, 'msi-mystic-light')
+})
+
+test('resolver tiers: VID:PID entry, model entry, brand rule, onboard radio, then the vendor page', () => {
+  const v = validatedb(db)
+  const m = (o) => ({ status: 'manual', url: null, source: null, ...o })
+  const [b, mouse, x9, kb, gpu, nic, light, bt, wooting, nv, other] = applymanifest([
+    { target: 'board', key: 'board', type: 'BIOS', name: 'PRO B650M-A WIFI', installed: '1.T3', latest: '1.T3', status: 'current', source: 'MSI support', url: 'https://www.msi.com/support/download' },
+    m({ target: 'peripheral', vid: '5253', pid: '1020', name: 'MCHOSE A7 Ultra' }),
+    m({ target: 'peripheral', vid: '3837', pid: '6045', name: 'MCHOSE X9' }),
+    m({ target: 'peripheral', vid: '05AC', pid: '024F', name: 'Galaxy70' }),
+    m({ target: 'gpu', key: 'g', name: 'AMD Radeon RX 7800 XT', linkOnly: true }),
+    m({ target: 'network', key: 'n', name: 'Realtek Gaming 2.5GbE Family Controller', linkOnly: true }),
+    m({ target: 'peripheral', vid: '1462', pid: '7D77', name: 'MYSTIC LIGHT' }),
+    m({ target: 'peripheral', vid: '0E8D', pid: '0616', name: 'MediaTek Bluetooth radio' }),
+    m({ target: 'peripheral', vid: '31E3', pid: '1312', name: 'Wooting 60HE+' }),
+    m({ target: 'gpu', key: 'g2', name: 'NVIDIA GeForce RTX 3060', linkOnly: true }),
+    m({ target: 'peripheral', vid: '2516', pid: '0051', name: 'AMD SR4 lamplight Control', url: 'https://www.amd.com/en/support/download/drivers.html', source: 'AMD support' }),
+  ], v, newer)
+  assert.deepEqual([b.action.kind, b.action.url], ['model-page', 'https://www.msi.com/Motherboard/PRO-B650M-A-WIFI/support#bios'])
+  assert.equal(b.source, 'MSI support', 'a live result keeps its own source')
+  assert.deepEqual([mouse.action.kind, mouse.action.label, mouse.source], ['web-hub', 'MCHOSE Web Hub', 'MCHOSE Web Hub'])
+  assert.equal(x9.action.kind, 'web-hub')
+  assert.equal(kb.action.label, 'Epomaker Galaxy70 downloads')
+  assert.match(gpu.action.url, /amd-radeon-rx-7800-xt\.html$/)
+  assert.equal(nic.action.label, 'Realtek 2.5GbE drivers')
+  assert.equal(light.action.label, 'MSI Mystic Light')
+  assert.deepEqual([bt.action.kind, bt.action.url], ['model-page', 'https://www.msi.com/Motherboard/PRO-B650M-A-WIFI/support#driver'])
+  assert.deepEqual([wooting.action.kind, wooting.action.url], ['web-hub', 'https://wootility.io/'])
+  assert.equal(nv.action.label, 'NVIDIA GeForce drivers')
+  assert.equal(other.action.kind, 'brand-support')
+})
+
+test('a direct download is attached only to a real update from a vendor download host', () => {
+  const v = validatedb(db)
+  const base = { target: 'board', key: 'board', type: 'BIOS', name: 'PRO B650M-A WIFI', installed: '1.S0', latest: '1.T3', source: 'MSI support' }
+  const [up] = applymanifest([{ ...base, status: 'update', url: 'https://download.msi.com/bos_exe/mb/7D77v1T3.zip' }], v, newer)
+  assert.deepEqual([up.action.kind, up.action.url, up.action.page], ['direct-download', 'https://download.msi.com/bos_exe/mb/7D77v1T3.zip', 'https://www.msi.com/Motherboard/PRO-B650M-A-WIFI/support#bios'])
+  const [cur] = applymanifest([{ ...base, installed: '1.T3', status: 'current', url: 'https://download.msi.com/bos_exe/mb/7D77v1T3.zip' }], v, newer)
+  assert.equal(cur.action.kind, 'model-page')
+  const [odd] = applymanifest([{ ...base, latest: '1.U0', status: 'update', url: 'https://example.com/bios.zip' }], v, newer)
+  assert.equal(odd.action.kind, 'model-page', 'never a download from an unknown host')
+})
+
+test('a manual database entry only supplies the official page; it never invents an update', () => {
+  const v = validatedb(db)
+  const [c] = applymanifest([{ target: 'peripheral', vid: '5253', pid: '1020', name: 'MCHOSE A7 Ultra', installed: '14.18', status: 'manual', url: null, source: null }], v, newer)
+  assert.equal(c.status, 'manual'); assert.match(c.url, /^https:\/\//)
+})
+
+test('a schemaVersion 2 document is still read', () => {
+  const v = validatedb({ schemaVersion: 2, generatedAt: '2026-01-01', motherboards: [{ id: 'x', vendor: 'MSI', model: 'X', match: { board: 'X' }, supportUrl: 'https://www.msi.com/', versionCheck: 'manual', source: 'MSI support' }], storage: [], peripherals: [] })
+  assert.equal(v.entries[0].action.kind, 'brand-support')
+})
+
+test('a vendor outage keeps the last-known-good entries and rules and still validates', async () => {
+  globalThis.__zurusfetch = async () => ({ ok: false, status: 503, json: async () => null, text: async () => '', arrayBuffer: async () => new ArrayBuffer(0) })
+  const { build } = await import('./update-firmware-db.mjs')
+  const { out } = await build(db)
+  for (const cat of cats) {
+    for (const e of db[cat].filter((x) => x.versionCheck === 'live')) {
+      const kept = out[cat].find((x) => x.id === e.id)
+      assert.equal(kept?.latestVersion, e.latestVersion, e.id)
+    }
+  }
+  assert.equal(out.brandRules.length, db.brandRules.length, 'rules survive an outage')
+  assert.ok(validatedb({ schemaVersion: 3, generatedAt: '2026-01-01', ...out }))
+})
+
+test('no Windows Update anywhere in the firmware database pipeline', () => {
+  for (const f of ['./update-firmware-db.mjs', './lib/firmware-manifest.cjs']) {
+    const s = readFileSync(new URL(f, import.meta.url), 'utf8')
+    assert.ok(!/Microsoft\.Update|windowsupdate|wuapi|UpdateSession|catalog\.update\.microsoft/i.test(s), f)
+  }
+})
+
+test('GPU feeds: AMD page and NVIDIA lookup parse only their exact official shapes', async () => {
+  const { amdversion, nvids, nvversion } = await import('./update-firmware-db.mjs')
+  const page = '<div>AMD Software: Adrenalin Edition</div><span>Revision Number</span> <b>Adrenalin 26.11.2 WHQL (Recommended)</b> File Size 887 MB Release Date 2026-11-18'
+  assert.deepEqual(amdversion(page), { version: '26.11.2', date: '2026-11-18' })
+  assert.equal(amdversion('Adrenalin 26.11.2 Optional'), null)
+  const xml = '<LookupValue ParentID="131">\n<Name>NVIDIA GeForce RTX 5080</Name>\n<Value>1065</Value>\n</LookupValue>'
+  assert.deepEqual(nvids(xml, 'NVIDIA GeForce RTX 5080'), { psid: '131', pfid: '1065' })
+  assert.equal(nvids(xml, 'NVIDIA GeForce RTX 5070'), null)
+  assert.equal(nvversion({ Success: '1', IDS: [{ downloadInfo: { Version: '621.47', IsWHQL: '1', IsBeta: '0', ReleaseDateTime: 'Tue Dec 01, 2026' } }] }).version, '621.47')
+  assert.equal(nvversion({ Success: '1', IDS: [{ downloadInfo: { Version: '621.47', IsWHQL: '0', IsBeta: '0' } }] }), null, 'never a non-WHQL driver')
+})
+
+test('GPU drivers: installed versions normalize and compare; a Ti card never takes the non-Ti entry', () => {
+  const v = validatedb(db)
+  const { gpudriver } = require('./lib/firmware-check.cjs')
+  assert.equal(gpudriver('AMD Radeon RX 7800 XT', 'Adrenalin 26.11.2', '32.0.32029.2010'), '26.11.2')
+  assert.equal(gpudriver('NVIDIA GeForce RTX 4070', null, '32.0.15.7247'), '572.47')
+  const amd = db.graphics.find((e) => e.id === 'amd-radeon-rx-7800-xt')
+  const [cur] = applymanifest([{ target: 'gpu', key: 'g', name: 'AMD Radeon RX 7800 XT', installed: amd.latestVersion, status: 'manual', linkOnly: true, url: null, source: null }], v, newer)
+  assert.equal(cur.status, 'current')
+  const [old] = applymanifest([{ target: 'gpu', key: 'g', name: 'NVIDIA GeForce RTX 4070', installed: '572.47', status: 'manual', linkOnly: true, url: null, source: null }], v, newer)
+  assert.equal(old.status, 'update'); assert.equal(old.action.kind, 'model-page', 'no direct download for a driver page')
+  assert.equal(entryfor(v, { target: 'gpu', name: 'NVIDIA GeForce RTX 5070 Ti' })?.id, 'nvidia-geforce-rtx-5070-ti')
+  assert.equal(entryfor(v, { target: 'gpu', name: 'NVIDIA GeForce RTX 5070' })?.id, 'nvidia-geforce-rtx-5070')
+})
+
+test('--check-links classifies ok, challenged and dead links', async () => {
+  const { linkstatus } = await import('./update-firmware-db.mjs')
+  const prev = globalThis.__zurusfetch
+  try {
+    globalThis.__zurusfetch = async (u) => ({ ok: /ok\.test/.test(u), status: /ok\.test/.test(u) ? 200 : /msi/.test(u) ? 403 : 404, body: null })
+    assert.equal((await linkstatus('https://ok.test/')).state, 'ok')
+    assert.equal((await linkstatus('https://www.msi.com/x')).state, 'challenged')
+    assert.equal((await linkstatus('https://gone.test/')).state, 'dead')
+    assert.equal((await linkstatus('not a url')).state, 'dead')
+  } finally { globalThis.__zurusfetch = prev }
+})

@@ -1,0 +1,267 @@
+// builds firmware-db/firmware-db.json, the hardware firmware manifest kore reads (schemaVersion 3), from official vendor
+// sources only: the MSI support API (read inside headless Chromium, as the MSI support page itself does), the ASUS
+// support API, the AMD driver pages, the NVIDIA driver lookup, the SanDisk Dashboard catalog and LVFS metadata.
+// the tracked devices live in sources.json; this file holds no device list.
+//
+// fail closed: a feed that fails (timeout, 403, layout change) keeps that entry's previous valid data and logs a
+// warning. a version or date is written only when it parses strictly. firmware-db.json carries only the fields kore
+// accepts; per-entry verification times and fetch diagnostics go to firmware-db/status.json.
+//
+//   node scripts/update-firmware-db.mjs              write firmware-db.json and status.json
+//   node scripts/update-firmware-db.mjs --dry-run    fetch and print a summary, write nothing
+//   node scripts/update-firmware-db.mjs --check      validate the existing file and exit
+//   node scripts/update-firmware-db.mjs --check-links
+import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+import zlib from 'node:zlib'
+import { load } from './lib/sources.mjs'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const require = createRequire(import.meta.url)
+const fc = require('./lib/firmware-check.cjs')
+const { validatedb } = require('./lib/firmware-manifest.cjs')
+export const dbfile = join(here, "..", "firmware-db", "firmware-db.json")
+export const statusfile = join(here, "..", "firmware-db", "status.json")
+export const sourcesfile = join(here, "..", "sources.json")
+const args = new Set(process.argv.slice(2))
+const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
+// a host (the Electron seeding wrapper) can supply a browser-grade fetch; plain Node is used otherwise
+const fx = (u, o) => (globalThis.__zurusfetch || fetch)(u, o)
+async function get(u, as = 'json', ms = 25000) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms)
+  try {
+    const r = await fx(u, { signal: ctl.signal, headers: { 'user-agent': ua, accept: as === 'json' ? 'application/json, text/plain, */*' : '*/*' } })
+    if (!r.ok) return null
+    return as === 'json' ? await r.json() : as === 'buf' ? Buffer.from(await r.arrayBuffer()) : await r.text()
+  } catch { return null } finally { clearTimeout(t) }
+}
+
+
+export const { targets, rules, challenged } = load(sourcesfile)
+
+// --- feeds
+// MSI: www.msi.com answers plain HTTP clients with an Akamai 403. the support page loads its BIOS list from
+// /api/v1/product/support/panel; the updater opens that official page in headless Chromium and reads the same reply.
+// nothing disguises the browser: if MSI refuses it, the entry keeps its last valid data.
+let msibrowser
+async function msipanel(slug) {
+  if (globalThis.__zurusfetch) return get(`https://www.msi.com/api/v1/product/support/panel?product=${encodeURIComponent(slug)}&type=bios`)
+  if (msibrowser === undefined) {
+    try { const { chromium } = await import('playwright'); msibrowser = await chromium.launch({ headless: true }) } catch (e) { console.warn(`warning: Playwright Chromium unavailable (${e.message.split('\n')[0]})`); msibrowser = null }
+  }
+  if (!msibrowser) return null
+  const ctx = await msibrowser.newContext({ locale: 'en-US' })
+  try {
+    const page = await ctx.newPage()
+    const reply = page.waitForResponse((r) => r.url().includes('/api/v1/product/support/panel') && r.url().includes('type=bios'), { timeout: 45000 }).catch(() => null)
+    const nav = await page.goto(`https://www.msi.com/Motherboard/${encodeURIComponent(slug)}/support#bios`, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => null)
+    if (!nav || !nav.ok()) { msistatus = nav ? nav.status() : 'timeout'; return null }
+    const r = await reply
+    if (!r || !r.ok()) { msistatus = r ? r.status() : 'no panel reply'; return null }
+    return await r.json()
+  } catch { return null } finally { await ctx.close().catch(() => {}) }
+}
+let msistatus = null
+export async function closebrowser() { if (msibrowser) await msibrowser.close().catch(() => {}); msibrowser = undefined }
+async function msi(t) {
+  msistatus = null
+  const rel = fc.msireleases(await msipanel(t.slug), t.match.code)
+  if (!rel.stable) return { error: msistatus ? `MSI support refused the request (${msistatus})` : 'No stable BIOS in the MSI feed', beta: rel.beta }
+  return { latestVersion: rel.stable.version, releaseDate: rel.stable.date, download: rel.stable.url, source: 'MSI support API', beta: rel.beta }
+}
+async function asus(t) {
+  const rel = fc.asusreleases(await get(`https://www.asus.com/support/api/product.asmx/GetPDBIOS?website=global&model=${encodeURIComponent(t.model)}&pdhashedid=&cpu=`))
+  if (!rel.stable) return { error: 'No released BIOS in the ASUS feed' }
+  return { latestVersion: rel.stable.version, releaseDate: rel.stable.date, download: rel.stable.url, source: 'ASUS support API' }
+}
+let sdxml
+async function sandisk(t) {
+  if (sdxml === undefined) sdxml = await get('https://sddashboarddownloads.sandisk.com/wdDashboard/config/devices/lista_devices.xml', 'text')
+  if (!sdxml) return { error: 'SanDisk Dashboard catalog unreachable' }
+  // the catalog lists exact models (WD_BLACK SN770 250GB, …): the newest firmware across this family's capacities
+  // a family prefix must end at a word boundary, so SN850 never picks up SN850X capacities
+  const want = t.match.model.toUpperCase().replace(/^WDC\s+/, '')
+  const names = [...sdxml.matchAll(/<lista_device\s+model="([^"]+)"/g)].map((m) => m[1]).filter((n) => { const u = n.toUpperCase().replace(/^WDC\s+/, ''); return u === want || (u.startsWith(want) && /^[\s-]/.test(u.slice(want.length))) })
+  const latest = names.map((n) => fc.sdlatest(sdxml, n)).filter(Boolean).reduce((a, b) => (!a || fc.drivenewer(b, a) ? b : a), null)
+  if (!latest) return { error: 'Not listed in the SanDisk Dashboard catalog' }
+  return { latestVersion: latest, releaseDate: null, source: 'SanDisk Dashboard catalog' }
+}
+let lvfsxml
+async function lvfs(t) {
+  if (lvfsxml === undefined) { const z = await get('https://cdn.fwupd.org/downloads/firmware.xml.zst', 'buf', 60000); lvfsxml = z && typeof zlib.zstdDecompressSync === 'function' ? zlib.zstdDecompressSync(z).toString('utf8') : null }
+  if (!lvfsxml) return { error: 'LVFS metadata unreachable' }
+  if (!t.match.pid) return { manual: 'Vendor publishes no machine-readable firmware version' }
+  const hit = fc.lvfsscan(lvfsxml, [{ guid: fc.guidof(`USB\\VID_${t.match.vid}&PID_${t.match.pid}`) }])[0]
+  if (!hit) return { manual: 'Not published on LVFS; the vendor ships firmware through its own tool' }
+  return { latestVersion: hit.latest, releaseDate: hit.date, source: 'LVFS (fwupd.org)', download: hit.url || null }
+}
+// AMD: the official per-model driver page renders the current Windows release as "AMD Software: Adrenalin Edition
+// Revision Number Adrenalin 26.11.2 WHQL (Recommended) … Release Date 2026-11-18". only that exact shape is accepted
+export function amdversion(html) {
+  const t = String(html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|​/g, ' ').replace(/\s+/g, ' ')
+  const m = /AMD Software: Adrenalin Edition Revision Number Adrenalin (\d{2}\.\d{1,2}\.\d{1,2}) WHQL \(Recommended\).{0,80}?Release Date (\d{4}-\d{2}-\d{2})/.exec(t)
+  return m ? { version: m[1], date: m[2] } : null
+}
+async function amd(t) {
+  const r = amdversion(await get(t.action.url, 'text'))
+  if (!r) return { error: 'AMD driver page did not show a recommended WHQL release' }
+  return { latestVersion: r.version, releaseDate: r.date, source: 'AMD driver page' }
+}
+// NVIDIA: the official product list (lookupValueSearch) maps the card name to its ids; the driver lookup then returns the
+// newest WHQL Game Ready driver for Windows 11 64-bit (DCH). anything else is refused
+let nvlist
+export function nvids(xml, name) {
+  const hit = [...String(xml || '').matchAll(/<LookupValue ParentID="(\d+)"[^>]*>\s*<Name>([^<]+)<\/Name>\s*<Value>(\d+)<\/Value>/g)].find((m) => m[2].trim() === name)
+  return hit ? { psid: hit[1], pfid: hit[3] } : null
+}
+export function nvversion(json) {
+  const d = json && json.Success === '1' && Array.isArray(json.IDS) && json.IDS[0] && json.IDS[0].downloadInfo
+  if (!d || d.IsWHQL !== '1' || d.IsBeta !== '0' || !/^\d{3}\.\d{2}$/.test(d.Version || '')) return null
+  const x = Date.parse(String(d.ReleaseDateTime || '').replace(/^\w{3} /, ''))
+  return { version: d.Version, date: Number.isNaN(x) ? null : new Date(x).toISOString().slice(0, 10) }
+}
+async function nvidia(t) {
+  if (nvlist === undefined) nvlist = await get('https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=3', 'text')
+  const ids = nvids(nvlist, t.model)
+  if (!ids) return { error: 'Card not in the NVIDIA product list' }
+  const r = nvversion(await get(`https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php?func=DriverManualLookup&psid=${ids.psid}&pfid=${ids.pfid}&osID=57&languageCode=1033&isWHQL=1&dch=1&sort1=0&numberOfResults=1`))
+  if (!r) return { error: 'NVIDIA lookup returned no WHQL driver' }
+  return { latestVersion: r.version, releaseDate: r.date, source: 'NVIDIA driver lookup' }
+}
+const feeds = { msi, asus, sandisk, lvfs, amd, nvidia, manual: async () => ({ manual: 'Vendor publishes no machine-readable firmware version' }) }
+
+// a destination counts only if it answers over HTTPS now. a bot-challenge 403 is accepted only for hosts verified in a
+// real browser; a 404 or a network failure never is. the #fragment is never sent to the server
+export async function pageok(u) {
+  let host = null; try { host = new URL(u).host } catch { return false }
+  for (const method of ['HEAD', 'GET']) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 20000)
+    try {
+      const r = await fx(u.split('#')[0], { method, redirect: 'follow', signal: ctl.signal, headers: { 'user-agent': ua, accept: method === 'GET' ? 'text/html,*/*' : '*/*' } })
+      if (r.ok) return true
+      if (r.status === 403 && challenged.has(host) && method === 'GET') return true
+      if (r.status !== 405 && r.status !== 403) return false
+    } catch { /* try GET */ } finally { clearTimeout(t) }
+  }
+  return false
+}
+// one link's health for --check-links: ok, challenged (a bot wall on a browser-verified host) or dead (404, any other
+// error status, an unreachable domain)
+export async function linkstatus(u) {
+  let host = null; try { host = new URL(u).host } catch { return { state: 'dead', status: null } }
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 20000)
+  try {
+    const r = await fx(u.split('#')[0], { method: 'GET', redirect: 'follow', signal: ctl.signal, headers: { 'user-agent': ua, accept: 'text/html,*/*', range: 'bytes=0-0' } })
+    try { await r.body?.cancel?.() } catch { /* nothing to drain */ }
+    if (r.ok || r.status === 206) return { state: 'ok', status: r.status }
+    if (r.status === 403 && challenged.has(host)) return { state: 'challenged', status: 403 }
+    return { state: 'dead', status: r.status }
+  } catch { return { state: 'dead', status: null } } finally { clearTimeout(t) }
+}
+// a download is attached only from the vendor's own download hosts, encoded, and only when it answers right now
+const downloadhosts = /^https:\/\/(download\.msi\.com|dlcdnets\.asus\.com|fwupd\.org|cdn\.fwupd\.org)\//
+const encoded = (u) => { try { return new URL(u).href } catch { return null } }
+
+
+const strict = /^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$/
+const isodate = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
+const actionfields = (a) => ({ actionKind: a.kind, actionLabel: a.label, url: a.url })
+const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
+// keeps an earlier valid entry, refreshed with the destination sources.json names now
+const keep = (old, base) => ({ ...old, ...base })
+export async function build(previous, prevstatus = {}) {
+  const prev = new Map(Object.values(previous || {}).filter(Array.isArray).flat().filter((e) => e && e.id).map((e) => [e.id, e]))
+  const pst = (prevstatus && prevstatus.entries) || {}
+  const out = { motherboards: [], storage: [], graphics: [], network: [], chipsets: [], lighting: [], peripherals: [], brandRules: [] }
+  const log = [], status = {}, counts = { updated: 0, unchanged: 0, failed: 0, manual: 0, skipped: 0 }
+  for (const [cat, list] of Object.entries(targets)) {
+    for (const t of list) {
+      let r
+      try { r = await feeds[t.feed](t) } catch (e) { r = { error: String((e && e.message) || e).split('\n')[0] } }
+      const base = { id: t.id, vendor: t.vendor, model: t.model, match: t.match, ...actionfields(t.action) }
+      const old = prev.get(t.id)
+      const st = { feed: t.feed, checkedAt: now(), verifiedAt: pst[t.id]?.verifiedAt ?? null }
+      const good = r.latestVersion && strict.test(r.latestVersion) && (r.releaseDate == null || isodate.test(r.releaseDate))
+      if (!(await pageok(t.action.url))) {
+        // a destination that does not answer is never published fresh; an earlier entry stays as it was
+        if (old) { out[cat].push(old); counts.failed++; log.push(`warning: ${t.id}: destination did not answer, kept previous entry`) } else { counts.skipped++; log.push(`warning: ${t.id}: skipped, destination did not answer`) }
+        status[t.id] = { ...st, state: old ? 'kept' : 'skipped', message: 'destination did not answer' }
+        continue
+      }
+      if (good) {
+        const dl = r.download && downloadhosts.test(r.download) ? encoded(r.download) : null
+        const direct = dl && (await pageok(dl)) ? dl : null
+        const e = { ...base, versionCheck: 'live', latestVersion: r.latestVersion, releaseDate: r.releaseDate || null, ...(direct ? { directDownloadUrl: direct } : {}), source: r.source }
+        out[cat].push(e)
+        const changed = !old || old.latestVersion !== e.latestVersion || old.releaseDate !== e.releaseDate
+        changed ? counts.updated++ : counts.unchanged++
+        status[t.id] = { ...st, verifiedAt: st.checkedAt, state: changed ? 'updated' : 'unchanged', channel: 'stable', ...(r.beta ? { newerBeta: { version: r.beta.version, date: r.beta.date } } : {}) }
+        log.push(`${t.id}: ${r.latestVersion} ${r.releaseDate || ''} (${r.source})${changed ? ` updated from ${old ? old.latestVersion || 'manual' : 'new'}` : ''}${direct ? ' + direct download' : ''}${r.beta ? ` [newer beta ${r.beta.version}, not published]` : ''}`)
+      } else if (r.error && old) {
+        out[cat].push(keep(old, base)); counts.failed++
+        status[t.id] = { ...st, state: 'kept', message: r.error }
+        log.push(`warning: ${t.id}: ${r.error}; kept ${old.latestVersion || 'manual entry'}`)
+      } else if (r.error) {
+        out[cat].push({ ...base, versionCheck: 'manual', source: `${t.vendor} support`, note: 'Check the official support page for the latest version' }); counts.failed++
+        status[t.id] = { ...st, state: 'failed', message: r.error }
+        log.push(`warning: ${t.id}: ${r.error}; no earlier data, published as manual`)
+      } else {
+        const note = r.manual || 'Vendor publishes no machine-readable firmware version'
+        out[cat].push({ ...base, versionCheck: 'manual', source: `${t.vendor} support`, note }); counts.manual++
+        status[t.id] = { ...st, state: 'manual', message: note }
+      }
+    }
+    out[cat].sort((a, b) => a.id.localeCompare(b.id))
+  }
+  const prevrules = new Map((previous && Array.isArray(previous.brandRules) ? previous.brandRules : []).map((x) => [x.id, x]))
+  for (const x of rules) {
+    const rule = { id: x.id, brand: x.brand, categories: x.categories, match: x.match, ...actionfields(x.action) }
+    if (await pageok(x.action.url)) out.brandRules.push(rule)
+    else if (prevrules.has(x.id)) { out.brandRules.push(prevrules.get(x.id)); log.push(`warning: rule ${x.id}: destination did not answer, kept previous`) } else log.push(`warning: rule ${x.id}: skipped, destination did not answer`)
+  }
+  out.brandRules.sort((a, b) => a.id.localeCompare(b.id))
+  return { out, log, status, counts }
+}
+
+const cats = ['motherboards', 'storage', 'graphics', 'network', 'chipsets', 'lighting', 'peripherals', 'brandRules']
+function stable(o) { return JSON.stringify(o, null, 2) + '\n' }
+const readjson = (f) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null)
+async function main() {
+  const prev = readjson(dbfile)
+  if (args.has('--check-links')) {
+    const urls = new Map()
+    for (const k of cats) for (const e of (prev && prev[k]) || []) for (const u of [e.url, e.directDownloadUrl].filter(Boolean)) urls.set(u, (urls.get(u) || []).concat(e.id))
+    let dead = 0
+    for (const [u, ids] of urls) {
+      const r = await linkstatus(u)
+      if (r.state === 'dead') dead++
+      console.log(`${r.state.padEnd(10)} ${String(r.status ?? '-').padEnd(4)} ${u}  (${ids.join(', ')})`)
+    }
+    console.log(`${urls.size} links checked, ${dead} dead`)
+    if (dead) process.exit(1)
+    return
+  }
+  if (args.has('--check')) { const v = validatedb(prev); if (!v || prev.schemaVersion !== 3) { console.error('firmware-db.json does not match schemaVersion 3'); process.exit(1) } console.log(`ok: ${v.entries.length} entries, ${v.rules.length} brand rules`); return }
+  let built
+  try { built = await build(prev, readjson(statusfile)) } finally { await closebrowser() }
+  const { out, log, status, counts } = built
+  const body = Object.fromEntries(cats.map((k) => [k, out[k]]))
+  const same = prev && prev.schemaVersion === 3 && stable(Object.fromEntries(cats.map((k) => [k, prev[k]]))) === stable(body)
+  // generatedAt is the day the content last changed, so kore never sees a fresh date over unchanged data
+  const doc = { $schema: './firmware-db.schema.json', schemaVersion: 3, generatedAt: same ? prev.generatedAt : new Date().toISOString().slice(0, 10), ...body }
+  if (prev && Array.isArray(prev.regressionNotices)) doc.regressionNotices = prev.regressionNotices
+  const v = validatedb(doc)
+  if (!v) { console.error('built database failed validation; nothing written'); process.exit(1) }
+  for (const l of log) (l.startsWith('warning:') ? console.warn : console.log)(l)
+  console.log(`${v.entries.length} entries, ${v.rules.length} brand rules: ${counts.updated} updated, ${counts.unchanged} unchanged, ${counts.failed} failed (previous data kept), ${counts.manual} manual, ${counts.skipped} skipped`)
+  if (args.has('--dry-run')) { console.log('dry run: nothing written'); return }
+  const st = { generatedAt: doc.generatedAt, checkedAt: now(), counts, entries: Object.fromEntries(Object.entries(status).sort(([a], [b]) => a.localeCompare(b))) }
+  writeFileSync(statusfile, stable(st))
+  if (same) { console.log('firmware-db.json unchanged'); return }
+  writeFileSync(dbfile, stable(doc))
+  console.log('wrote', dbfile)
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main().catch((e) => { console.error(e); process.exit(1) })
+export { main }
