@@ -21,6 +21,8 @@ import peripherals
 ROOT = Path(__file__).resolve().parents[1]
 LVFS = 'https://cdn.fwupd.org/downloads/firmware.xml.zst'
 ASUS = 'https://www.asus.com/support/api/product.asmx/GetPDBIOS?'
+HEARTBEAT_DAYS = 7  # an unchanged source is re-stamped only this often, so a quiet day writes nothing
+ASUS_FAIL_SHARE = 0.5  # more than this share of failed ASUS models is a hard failure
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS kore_feed (
  source TEXT PRIMARY KEY, generation TEXT NOT NULL, verified_at TEXT NOT NULL
@@ -146,7 +148,8 @@ class Publisher:
     def __init__(self,db,publish):
         self.db=db
         self.publish=publish
-        self.active={}
+        self.active={}  # source -> (generation, verified_at); the generation is the sha-256 of the sorted rows
+        self.writes=0  # estimated D1 rows written by this run
         self.pending=[]
         self.size=0
         if publish:
@@ -154,8 +157,8 @@ class Publisher:
                 raise ValueError('configure KORE_D1_DATABASE_NAME')
             self.execute_file(SCHEMA)
             raw=subprocess.check_output(['wrangler','d1','execute',db,'--remote','--json',
-                                         '--command','SELECT source,generation FROM kore_feed'])
-            self.active={r['source']:r['generation'] for result in json.loads(raw) for r in result['results']}
+                                         '--command','SELECT source,generation,verified_at FROM kore_feed'])
+            self.active={r['source']:(r['generation'],r['verified_at']) for result in json.loads(raw) for r in result['results']}
 
     def execute_file(self,sql):
         with tempfile.TemporaryDirectory() as folder:
@@ -178,14 +181,21 @@ class Publisher:
         self.pending.clear()
         self.size=0
 
-    def observe(self,source,rows):
+    def observe(self,source,rows,now=None):
+        """Returns (row count, 'updated' | 'unchanged'). The stored generation is a content hash of the sorted rows, so an
+        equal hash means the live rows are already current: nothing is inserted or deleted, and the feed stamp is only
+        refreshed after HEARTBEAT_DAYS."""
         digest=hashlib.sha256()
         for key in sorted(rows):
             digest.update(compact([key,rows[key]]).encode()+b'\n')
         generation=digest.hexdigest()
-        now=dt.datetime.now(dt.timezone.utc).isoformat()
-        s,g,t=map(sql_literal,(source,generation,now))
-        new=self.active.get(source)!=generation
+        now=now or dt.datetime.now(dt.timezone.utc)
+        known=self.active.get(source)
+        new=known is None or known[0]!=generation
+        if not new and not stale(known[1],now):
+            return len(rows),'unchanged'
+        stamp=now.isoformat()
+        s,g,t=map(sql_literal,(source,generation,stamp))
         if new:
             statements=[]
             for key,payload in rows.items():
@@ -198,7 +208,51 @@ class Publisher:
         self.append(f'INSERT INTO kore_feed VALUES({s},{g},{t}) ON CONFLICT(source) DO UPDATE SET generation=excluded.generation,verified_at=excluded.verified_at;')
         if new:
             self.append(f'DELETE FROM kore_feed_row WHERE source={s} AND generation<>(SELECT generation FROM kore_feed WHERE source={s});')
-        return len(rows)
+            self.writes+=len(rows)*(1 if known is None else 2)+1
+        else:
+            self.writes+=1
+        self.active[source]=(generation,stamp)
+        return len(rows),'updated' if new else 'unchanged'
+
+def stale(verified_at,now):
+    try:
+        then=dt.datetime.fromisoformat(verified_at)
+        if then.tzinfo is None:
+            then=then.replace(tzinfo=dt.timezone.utc)
+    except (TypeError,ValueError):
+        return True
+    return now-then>=dt.timedelta(days=HEARTBEAT_DAYS)
+
+def summarize(results,asus_total,writes):
+    """results: (source, count, error, status). Returns (summary, exit code) under the fail-closed policy: a failed source never
+    touches its stored rows; only partial ASUS blocks below ASUS_FAIL_SHARE keep the run green."""
+    asus=[r for r in results if r[0].startswith('asus:')]
+    other_failed=[r[0] for r in results if not r[0].startswith('asus:') and r[2]]
+    asus_failed=[r for r in asus if r[2]]
+    summary={'updated':sum(r[3]=='updated' for r in results),'unchanged':sum(r[3]=='unchanged' for r in results),
+             'failed':sum(bool(r[2]) for r in results),'asus_451_count':sum('451' in (r[2] or '') for r in asus_failed),
+             'asus_failed':len(asus_failed),'asus_total':asus_total,'estimated_rows_written':writes}
+    reasons=[]
+    if other_failed:
+        reasons.append('failed non-ASUS sources: '+', '.join(other_failed))
+    if asus_total and len(asus)-len(asus_failed)==0:
+        reasons.append('no ASUS source succeeded')
+    if asus_total and len(asus_failed)>asus_total*ASUS_FAIL_SHARE:
+        reasons.append(f'ASUS failures {len(asus_failed)}/{asus_total} exceed {int(ASUS_FAIL_SHARE*100)}%')
+    summary['status']='failed' if reasons else ('degraded' if summary['failed'] else 'ok')
+    summary['reasons']=reasons
+    return summary,int(bool(reasons))
+
+def report(summary):
+    line=('{status}: {updated} updated, {unchanged} unchanged, {failed} failed ({asus_failed}/{asus_total} ASUS, '
+          '{asus_451_count} with HTTP 451), about {estimated_rows_written} D1 rows written').format(**summary)
+    print(line)
+    for reason in summary['reasons']:
+        print('  '+reason)
+    path=os.environ.get('GITHUB_STEP_SUMMARY')
+    if path:
+        with open(path,'a',encoding='utf-8') as out:
+            out.write('### Collect hardware publications\n\n'+line+'\n')
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -210,27 +264,33 @@ def main():
     try:
         rows=lvfs_rows(verified_lvfs(fetch(LVFS,25_000_000),fetch(LVFS+'.jcat',2_000_000)))
     except Exception as error:
-        results.append(('lvfs',0,str(error)))
+        results.append(('lvfs',0,str(error),None))
     else:
-        results.append(('lvfs',publisher.observe('lvfs',rows),None))
+        count,status=publisher.observe('lvfs',rows)
+        results.append(('lvfs',count,None,status))
     for name,url in peripherals.PAGES.items():
         try:
             observed=peripherals.read_page(name,fetch(url,15_000_000))
             rows={compact([r['model'],r['version']]):compact(r) for r in observed}
         except Exception as error:
-            results.append((name,0,str(error)))
+            results.append((name,0,str(error),None))
             continue
-        results.append((name,publisher.observe(name,rows),None))
+        count,status=publisher.observe(name,rows)
+        results.append((name,count,None,status))
     models=list(dict.fromkeys(json.loads(args.watchlist.read_text())))
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         for source,rows,error in pool.map(collect_asus,models):
-            count=publisher.observe(source,rows) if rows else 0
-            results.append((source,count,error))
+            if rows and not error:
+                count,status=publisher.observe(source,rows)
+                results.append((source,count,None,status))
+            else:
+                results.append((source,0,error or 'no rows',None))
     publisher.flush()
-    Path('kore-sync-log.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
-    failures=sum(bool(error) for _,_,error in results)
-    print(f'{len(results)} sources; {failures} errors; {sum(n for _,n,_ in results)} observations.')
-    return int(bool(failures))
+    summary,code=summarize(results,len(models),publisher.writes)
+    sources=[{'source':n,'rows':c,'status':st or 'failed','error':e} for n,c,e,st in results]
+    Path('kore-sync-log.json').write_text(json.dumps({'summary':summary,'sources':sources},ensure_ascii=False,indent=2))
+    report(summary)
+    return code
 
 if __name__=='__main__':
     sys.exit(main())
