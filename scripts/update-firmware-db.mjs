@@ -93,14 +93,29 @@ async function msi(t) {
 // schema.org JSON-LD. it is the fallback when a vendor wall answers plain clients with 403. only an exact shape is accepted: the
 // page must name the same board, and the version and date must parse strictly. the vendor-format MSI version (7D77v1T3) is
 // normalised the way the MSI feed is (1.T3), and a download link is taken from it only for a Gigabyte board, from download.gigabyte.com
-export function firmwatchrelease(html, t) {
-  let app = null
+function ldapp(html) {
   for (const m of String(html || '').matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
-    try { const j = JSON.parse(m[1]); if (j && j['@type'] === 'SoftwareApplication') { app = j; break } } catch { /* next block */ }
+    try { const j = JSON.parse(m[1]); if (j && j['@type'] === 'SoftwareApplication') return j } catch { /* next block */ }
   }
+  return null
+}
+const norm = (x) => String(x || '').toLowerCase().replace(/^(msi|gigabyte|asus|asrock)\s+/, '').replace(/[^a-z0-9]+/g, '')
+export function firmwatchrelease(html, t) {
+  const app = ldapp(html)
   if (!app) return null
-  const norm = (x) => String(x || '').toLowerCase().replace(/^(msi|gigabyte|asus|asrock)\s+/, '').replace(/[^a-z0-9]+/g, '')
   if (norm(app.about && app.about.name) !== norm(t.model)) return null
+  return release(app, t)
+}
+// FlashMyBoard (flashmyboard.com): a second public tracker, only for MSI boards, read the same strict way. its page names the board
+// "MSI <model> BIOS" and carries the newest release as the same structured data; the exact name must match, the version must carry the
+// board's MSI code, and a link from it is never used. its robots.txt allows /mb/ and the site is read once per board per run
+export function flashmyboardrelease(html, t) {
+  const app = ldapp(html)
+  if (!app || t.vendor !== 'MSI' || !t.match.code) return null
+  if (norm(String(app.name || '').replace(/\s+BIOS$/i, '')) !== norm(t.model)) return null
+  return release(app, t)
+}
+function release(app, t) {
   const raw = String(app.softwareVersion || '').trim()
   const version = t.vendor === 'MSI' ? (!t.match.code || raw.toUpperCase().startsWith(t.match.code) ? fc.msiversion(raw) : null) : raw
   if (!version || !strict.test(version) || !isodate.test(app.datePublished || '')) return null
@@ -118,6 +133,14 @@ async function firmwatch(t) {
   const rel = firmwatchrelease(await a.r.text().catch(() => ''), t)
   if (!rel) return { error: 'FirmWatch page did not show a release for this board' }
   return { latestVersion: rel.version, releaseDate: rel.date, source: `FirmWatch (tracks the ${t.vendor} release)`, via: 'firmwatch', ...(rel.download ? { download: rel.download } : {}) }
+}
+async function flashmyboard(t) {
+  if (!t.flashmyboard) return { error: 'no FlashMyBoard page configured' }
+  const a = await fetchtry(`https://flashmyboard.com/mb/${encodeURIComponent(t.flashmyboard)}`, { headers: { 'user-agent': ua, accept: 'text/html' } }, 25000)
+  if (!a.ok) return { error: `FlashMyBoard unreachable (${a.status || a.error})` }
+  const rel = flashmyboardrelease(await a.r.text().catch(() => ''), t)
+  if (!rel) return { error: 'FlashMyBoard page did not show a release for this board' }
+  return { latestVersion: rel.version, releaseDate: rel.date, source: 'FlashMyBoard (tracks the MSI release)', via: 'flashmyboard' }
 }
 async function asus(t) {
   const rel = fc.asusreleases(await get(`https://www.asus.com/support/api/product.asmx/GetPDBIOS?website=global&model=${encodeURIComponent(t.model)}&pdhashedid=&cpu=`))
@@ -178,7 +201,7 @@ async function nvidia(t) {
   if (!r) return { error: 'NVIDIA lookup returned no WHQL driver' }
   return { latestVersion: r.version, releaseDate: r.date, source: 'NVIDIA driver lookup' }
 }
-const feeds = { msi, firmwatch, asus, sandisk, lvfs, amd, nvidia, manual: async () => ({ manual: 'Vendor publishes no machine-readable firmware version' }) }
+const feeds = { msi, firmwatch, flashmyboard, asus, sandisk, lvfs, amd, nvidia, manual: async () => ({ manual: 'Vendor publishes no machine-readable firmware version' }) }
 
 // a destination counts only if it answers over HTTPS now. a bot-challenge 403 is accepted only for hosts verified in a
 // real browser; a 404 or a network failure never is. the #fragment is never sent to the server
@@ -224,9 +247,13 @@ const accepted = (r) => !!(r && r.latestVersion && strict.test(r.latestVersion) 
 // one board's cascade: the primary feed first, then each fallback in order. the first answer that parses strictly wins; a
 // fallback never turns back a newer release already published (a lagging tracker keeps the earlier entry). every attempt is
 // recorded for status.json
+// the trackers read the vendor pages for us and are not the vendor: their results are never official, and for an MSI board the newest
+// valid tracker answer wins (one tracker lagging behind the other must not hide a release)
+export const SECONDARY = new Set(['firmwatch', 'flashmyboard'])
 export async function cascade(t, old) {
   const attempts = []
   let manual = null
+  let best = null
   for (const name of [t.feed, ...(t.fallbacks || [])]) {
     let r
     try { r = await feeds[name](t) } catch (e) { r = { error: String((e && e.message) || e).split('\n')[0] } }
@@ -237,11 +264,17 @@ export async function cascade(t, old) {
       attempts.push({ feed: name, outcome: `older than the kept entry (${r.latestVersion} ${r.releaseDate})` }); continue
     }
     attempts.push({ feed: name, outcome: 'ok' })
-    return { ...r, used: name, attempts }
+    if (!SECONDARY.has(name) || t.vendor !== 'MSI') return { ...r, used: name, attempts }
+    if (!best || fc.msinewer(r.latestVersion, best.latestVersion)) best = { ...r, used: name }
   }
+  if (best) return { ...best, attempts }
   if (manual && attempts.every((x) => x.outcome === 'manual')) return { ...manual, attempts }
   return { error: attempts.map((x) => `${x.feed}: ${x.outcome}`).join('; ') || 'no feed answered', attempts }
 }
+// the last successful observation of one entry, carried through every later attempt so a failed or kept run never loses what was seen
+// and when: the version and date published, the feed that answered, and whether that feed is the vendor's own (FirmWatch is a tracker).
+// kore reads these from status.json (a separate asset, so firmware-db.json keeps its strict schema) to say how fresh one board is
+export const lastobserved = (p) => (p && p.version ? { version: p.version, releaseDate: p.releaseDate ?? null, via: p.via, official: p.official === true } : {})
 export async function build(previous, prevstatus = {}) {
   const prev = new Map(Object.values(previous || {}).filter(Array.isArray).flat().filter((e) => e && e.id).map((e) => [e.id, e]))
   const pst = (prevstatus && prevstatus.entries) || {}
@@ -252,7 +285,7 @@ export async function build(previous, prevstatus = {}) {
       const base = { id: t.id, vendor: t.vendor, model: t.model, match: t.match, ...actionfields(t.action) }
       const old = prev.get(t.id)
       const r = await cascade(t, old)
-      const st = { feed: t.feed, ...(r.attempts && r.attempts.length > 1 ? { attempts: r.attempts } : {}), checkedAt: now(), verifiedAt: pst[t.id]?.verifiedAt ?? null }
+      const st = { feed: t.feed, ...(r.attempts && r.attempts.length > 1 ? { attempts: r.attempts } : {}), checkedAt: now(), verifiedAt: pst[t.id]?.verifiedAt ?? null, ...lastobserved(pst[t.id]) }
       const good = accepted(r)
       if (!(await pageok(t.action.url))) {
         // a destination that does not answer is never published fresh; an earlier entry stays as it was
@@ -269,7 +302,7 @@ export async function build(previous, prevstatus = {}) {
         out[cat].push(e)
         const changed = !old || old.latestVersion !== e.latestVersion || old.releaseDate !== e.releaseDate
         changed ? counts.updated++ : counts.unchanged++
-        status[t.id] = { ...st, verifiedAt: st.checkedAt, state: changed ? 'updated' : 'unchanged', channel: 'stable', via: r.used, ...(r.beta ? { newerBeta: { version: r.beta.version, date: r.beta.date } } : {}) }
+        status[t.id] = { ...st, verifiedAt: st.checkedAt, state: changed ? 'updated' : 'unchanged', channel: 'stable', via: r.used, official: !SECONDARY.has(r.used), version: e.latestVersion, releaseDate: e.releaseDate, ...(r.beta ? { newerBeta: { version: r.beta.version, date: r.beta.date } } : {}) }
         log.push(`${t.id}: ${r.latestVersion} ${r.releaseDate || ''} (${r.source}${r.used !== t.feed ? `, fallback after ${t.feed}` : ''})${changed ? ` updated from ${old ? old.latestVersion || 'manual' : 'new'}` : ''}${direct ? ' + direct download' : ''}${r.beta ? ` [newer beta ${r.beta.version}, not published]` : ''}`)
       } else if (r.error && old) {
         out[cat].push(keep(old, base)); counts.failed++

@@ -279,7 +279,7 @@ test('sources.json: msi boards fall back to FirmWatch, gigabyte boards read it, 
   const src = JSON.parse(readFileSync(new URL('../sources.json', import.meta.url), 'utf8'))
   const t = expand(src).targets.motherboards
   const m = t.find((x) => x.id === 'msi-pro-b650m-a-wifi'), g = t.find((x) => x.id === 'gigabyte-b650-aorus-elite-ax')
-  assert.deepEqual([m.feed, m.fallbacks, m.firmwatch], ['msi', ['firmwatch'], 'msi-pro-b650m-a-wifi'])
+  assert.deepEqual([m.feed, m.fallbacks, m.firmwatch, m.flashmyboard], ['msi', ['firmwatch', 'flashmyboard'], 'msi-pro-b650m-a-wifi', 'MSI_PRO_B650M-A_WIFI'])
   assert.deepEqual([g.feed, g.firmwatch], ['firmwatch', 'gigabyte-b650-aorus-elite-ax'])
   const bad = { ...src, motherboards: { msi: [{ model: 'X', fallbacks: ['nope'] }] } }
   assert.throws(() => expand(bad), /unknown fallback/)
@@ -323,4 +323,63 @@ test('msi revisions: three-character values (7E51v1A93) normalise and order with
 test('firmwatch: MAG X870 TOMAHAWK WIFI 7E51v1A93 resolves', () => {
   const t = { id: 'msi-mag-x870-tomahawk-wifi', vendor: 'MSI', model: 'MAG X870 TOMAHAWK WIFI', match: { board: 'MAG X870 TOMAHAWK WIFI' }, feed: 'msi', fallbacks: ['firmwatch'] }
   assert.deepEqual(upd.firmwatchrelease(page('MSI MAG X870 Tomahawk WiFi', '7E51v1A93', '2026-09-03', 'https://www.msi.com/Motherboard/MAG-X870-TOMAHAWK-WIFI/support'), t), { version: '1.A93', date: '2026-09-03' })
+})
+
+test('status keeps the last successful observation through a failed attempt and records an unchanged success', async () => {
+  const { build, lastobserved } = await import('./update-firmware-db.mjs')
+  const id = db.motherboards.find((e) => e.versionCheck === 'live').id
+  const seen = { version: db.motherboards.find((e) => e.id === id).latestVersion, releaseDate: '2026-09-11', via: 'firmwatch', official: false }
+  const before = { entries: { [id]: { verifiedAt: '2026-12-05T04:00:00Z', ...seen } } }
+  // a total outage: nothing answers, the earlier entry is kept and the earlier observation and date are untouched
+  globalThis.__zurusfetch = async () => ({ ok: false, status: 503, json: async () => null, text: async () => '', arrayBuffer: async () => new ArrayBuffer(0) })
+  const { status } = await build(db, before)
+  assert.equal(status[id].verifiedAt, '2026-12-05T04:00:00Z')
+  assert.deepEqual({ version: status[id].version, releaseDate: status[id].releaseDate, via: status[id].via, official: status[id].official }, seen)
+  assert.match(status[id].state, /^(kept|failed)$/)
+  assert.deepEqual(lastobserved(undefined), {})
+  assert.deepEqual(lastobserved({ via: 'msi' }), {}, 'an entry without a recorded version carries nothing')
+  assert.equal(lastobserved({ version: '1.T3', via: 'msi' }).official, false, 'official must be recorded as true, never assumed')
+})
+
+// FlashMyBoard: captured structured data of the real pages (2026-12-10), then the cascade with a lagging FirmWatch
+const fmb = (name) => readFileSync(new URL(`./fixtures/${name}.html`, import.meta.url), 'utf8')
+const msiboard2 = { ...msiboard, fallbacks: ['firmwatch', 'flashmyboard'], flashmyboard: 'MSI_PRO_B650M-A_WIFI' }
+
+test('flashmyboard pages are accepted only for the exact MSI board and code, with a strict version and date', () => {
+  const { flashmyboardrelease } = upd
+  assert.deepEqual(flashmyboardrelease(fmb('flashmyboard-msi-pro-b650m-a-wifi'), msiboard2), { version: '1.T4', date: '2026-12-07' })
+  assert.equal(flashmyboardrelease(fmb('flashmyboard-msi-pro-b650m-a'), msiboard2), null, 'the sibling PRO B650M-A is another board name')
+  assert.equal(flashmyboardrelease(fmb('flashmyboard-msi-pro-b650m-a-wifi'), { ...msiboard2, match: { board: 'PRO B650M-A WIFI' } }), null, 'no MSI code, no match')
+  assert.equal(flashmyboardrelease(fmb('flashmyboard-msi-pro-b650m-a-wifi'), { ...msiboard2, match: { board: 'x', code: '7E51' } }), null, 'the code must match')
+  assert.equal(flashmyboardrelease(fmb('flashmyboard-msi-pro-b650m-a-wifi'), { ...msiboard2, vendor: 'Gigabyte' }), null, 'MSI boards only')
+  assert.equal(flashmyboardrelease(fmb('flashmyboard-msi-pro-b650m-a-wifi').replace('2026-12-07', '12/07/2026'), msiboard2), null)
+  assert.equal(flashmyboardrelease('<html>no data</html>', msiboard2), null)
+})
+
+test('cascade: the newest valid tracker answer wins for an MSI board, and a tracker is never official', async () => {
+  const site = (fw) => (u) => (u.includes('msi.com') ? reply(403, 'Access Denied') : u.includes('flashmyboard.com') ? reply(200, fmb('flashmyboard-msi-pro-b650m-a-wifi')) : reply(200, fw))
+  // FirmWatch lags at 1.T3: FlashMyBoard's 1.T4 is discovered from the page, nothing is hardcoded
+  await withfetch(site(page('MSI PRO B650M-A WiFi', '7D77v1T3', '2026-09-11')), async (calls) => {
+    const r = await upd.cascade(msiboard2, null)
+    assert.equal(r.used, 'flashmyboard')
+    assert.deepEqual([r.latestVersion, r.releaseDate], ['1.T4', '2026-12-07'])
+    assert.deepEqual(r.attempts.map((a) => a.feed), ['msi', 'firmwatch', 'flashmyboard'])
+    assert.equal(r.download, undefined)
+    assert.equal(upd.SECONDARY.has(r.used), true)
+    assert.equal(calls.filter((u) => u.includes('flashmyboard.com')).length, 1)
+    assert.ok(calls.some((u) => u === 'https://flashmyboard.com/mb/MSI_PRO_B650M-A_WIFI'))
+  })
+  // FirmWatch ahead or equal keeps FirmWatch; an unreachable or unparseable FlashMyBoard changes nothing
+  await withfetch(site(page('MSI PRO B650M-A WiFi', '7D77v1T5', '2026-12-09')), async () => assert.equal((await upd.cascade(msiboard2, null)).latestVersion, '1.T5'))
+  await withfetch(site(page('MSI PRO B650M-A WiFi', '7D77v1T4', '2026-12-07')), async () => assert.equal((await upd.cascade(msiboard2, null)).used, 'firmwatch'))
+  await withfetch((u) => (u.includes('msi.com') ? reply(403) : u.includes('flashmyboard.com') ? reply(503) : reply(200, page('MSI PRO B650M-A WiFi', '7D77v1T3', '2026-09-11'))), async () => {
+    const r = await upd.cascade(msiboard2, null)
+    assert.deepEqual([r.used, r.latestVersion], ['firmwatch', '1.T3'])
+    assert.match(r.attempts[2].outcome, /FlashMyBoard unreachable \(503\)/)
+  })
+  // a tracker older than the entry already published never turns it back
+  await withfetch(site(page('MSI PRO B650M-A WiFi', '7D77v1T3', '2026-09-11')), async () => {
+    const r = await upd.cascade(msiboard2, { versionCheck: 'live', releaseDate: '2026-12-08', latestVersion: '1.T5' })
+    assert.ok(r.error, 'both trackers are older than the kept entry')
+  })
 })

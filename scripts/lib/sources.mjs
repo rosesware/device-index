@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs'
 
 export const CATEGORIES = ['motherboards', 'storage', 'graphics', 'network', 'chipsets', 'lighting', 'peripherals']
-export const FEEDS = ['msi', 'asus', 'amd', 'nvidia', 'sandisk', 'lvfs', 'firmwatch', 'manual']
+export const FEEDS = ['msi', 'asus', 'amd', 'nvidia', 'sandisk', 'lvfs', 'firmwatch', 'flashmyboard', 'manual']
 const ACTIONS = ['web-hub', 'model-page', 'brand-tool', 'brand-support']
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const dash = (s) => s.trim().replace(/\s+/g, '-')
@@ -26,7 +26,7 @@ export function expand(src) {
   }
   const shapes = {
     motherboards: {
-      msi: (e) => ({ id: `msi-${slug(e.model)}`, match: { board: e.model, ...(e.code ? { code: e.code } : {}) }, feed: 'msi', fallbacks: ['firmwatch'], firmwatch: `msi-${slug(e.model)}`, slug: e.slug || dash(e.model),
+      msi: (e) => ({ id: `msi-${slug(e.model)}`, match: { board: e.model, ...(e.code ? { code: e.code } : {}) }, feed: 'msi', fallbacks: ['firmwatch', 'flashmyboard'], firmwatch: `msi-${slug(e.model)}`, flashmyboard: `MSI_${e.model.trim().replace(/\s+/g, '_')}`, slug: e.slug || dash(e.model),
         action: { kind: 'model-page', label: `${e.model} BIOS`, url: `https://www.msi.com/Motherboard/${e.slug || dash(e.model)}/support#bios` } }),
       asus: (e) => ({ id: `asus-${slug(e.model)}`, match: { board: e.model }, feed: 'asus', action: { kind: 'model-page', label: `${e.model} BIOS`, url: e.url } }),
       gigabyte: (e) => ({ id: `gigabyte-${slug(e.model)}`, match: { board: e.model }, feed: 'firmwatch', firmwatch: `gigabyte-${slug(e.model)}`, action: { kind: 'model-page', label: `${e.model} BIOS`, url: e.url } }),
@@ -66,6 +66,7 @@ export function expand(src) {
           ...(shaped.slug ? { slug: shaped.slug } : {}),
           ...((e.fallbacks || shaped.fallbacks) ? { fallbacks: e.fallbacks || shaped.fallbacks } : {}),
           ...((e.firmwatch || shaped.firmwatch) ? { firmwatch: e.firmwatch || shaped.firmwatch } : {}),
+          ...((e.flashmyboard || shaped.flashmyboard) ? { flashmyboard: e.flashmyboard || shaped.flashmyboard } : {}),
         }
         for (const f of t.fallbacks || []) if (!FEEDS.includes(f) || f === 'manual') throw new Error(`${t.id}: unknown fallback feed ${f}`)
         if (!t.model || !t.match) throw new Error(`${cat}.${vkey}: model and match are required (${JSON.stringify(e)})`)
