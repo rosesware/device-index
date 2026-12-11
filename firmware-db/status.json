@@ -1,9 +1,9 @@
 {
   "generatedAt": "2026-12-11",
-  "checkedAt": "2026-12-11T01:54:06Z",
+  "checkedAt": "2026-12-11T20:29:03Z",
   "counts": {
-    "updated": 10,
-    "unchanged": 33,
+    "updated": 0,
+    "unchanged": 43,
     "failed": 1,
     "manual": 30,
     "skipped": 0
@@ -11,36 +11,36 @@
   "entries": {
     "amd-a620-chipset": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:58Z",
+      "checkedAt": "2026-12-11T20:28:55Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "amd-b650-chipset": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:58Z",
+      "checkedAt": "2026-12-11T20:28:55Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "amd-b650e-chipset": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:58Z",
+      "checkedAt": "2026-12-11T20:28:55Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "amd-b850-chipset": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:58Z",
+      "checkedAt": "2026-12-11T20:28:56Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "amd-radeon-rx-7700-xt": {
       "feed": "amd",
-      "checkedAt": "2026-12-11T01:53:55Z",
-      "verifiedAt": "2026-12-11T01:53:55Z",
+      "checkedAt": "2026-12-11T20:28:51Z",
+      "verifiedAt": "2026-12-11T20:28:51Z",
       "version": "26.11.2",
       "releaseDate": "2026-11-18",
       "via": "amd",
@@ -50,8 +50,8 @@
     },
     "amd-radeon-rx-7800-xt": {
       "feed": "amd",
-      "checkedAt": "2026-12-11T01:53:54Z",
-      "verifiedAt": "2026-12-11T01:53:54Z",
+      "checkedAt": "2026-12-11T20:28:51Z",
+      "verifiedAt": "2026-12-11T20:28:51Z",
       "version": "26.11.2",
       "releaseDate": "2026-11-18",
       "via": "amd",
@@ -61,8 +61,8 @@
     },
     "amd-radeon-rx-7900-xt": {
       "feed": "amd",
-      "checkedAt": "2026-12-11T01:53:54Z",
-      "verifiedAt": "2026-12-11T01:53:54Z",
+      "checkedAt": "2026-12-11T20:28:51Z",
+      "verifiedAt": "2026-12-11T20:28:51Z",
       "version": "26.11.2",
       "releaseDate": "2026-11-18",
       "via": "amd",
@@ -72,8 +72,8 @@
     },
     "amd-radeon-rx-7900-xtx": {
       "feed": "amd",
-      "checkedAt": "2026-12-11T01:53:54Z",
-      "verifiedAt": "2026-12-11T01:53:54Z",
+      "checkedAt": "2026-12-11T20:28:51Z",
+      "verifiedAt": "2026-12-11T20:28:51Z",
       "version": "26.11.2",
       "releaseDate": "2026-11-18",
       "via": "amd",
@@ -83,8 +83,8 @@
     },
     "amd-radeon-rx-9070-xt": {
       "feed": "amd",
-      "checkedAt": "2026-12-11T01:53:55Z",
-      "verifiedAt": "2026-12-11T01:53:55Z",
+      "checkedAt": "2026-12-11T20:28:52Z",
+      "verifiedAt": "2026-12-11T20:28:52Z",
       "version": "26.11.2",
       "releaseDate": "2026-11-18",
       "via": "amd",
@@ -94,80 +94,80 @@
     },
     "amd-x670-chipset": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:59Z",
+      "checkedAt": "2026-12-11T20:28:56Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "amd-x670e-chipset": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:59Z",
+      "checkedAt": "2026-12-11T20:28:56Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "amd-x870-chipset": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:59Z",
+      "checkedAt": "2026-12-11T20:28:56Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "amd-x870e-chipset": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:59Z",
+      "checkedAt": "2026-12-11T20:28:56Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "asus-proart-b650-creator": {
       "feed": "asus",
-      "checkedAt": "2026-12-11T01:53:04Z",
-      "verifiedAt": "2026-12-11T01:53:04Z",
-      "state": "updated",
-      "channel": "stable",
+      "checkedAt": "2026-12-11T20:27:46Z",
+      "verifiedAt": "2026-12-11T20:27:46Z",
+      "version": "4104",
+      "releaseDate": "2026-11-30",
       "via": "asus",
       "official": true,
-      "version": "4104",
-      "releaseDate": "2026-11-30"
+      "state": "unchanged",
+      "channel": "stable"
     },
     "asus-proart-x870e-creator-wifi": {
       "feed": "asus",
-      "checkedAt": "2026-12-11T01:53:08Z",
-      "verifiedAt": "2026-12-11T01:53:08Z",
-      "state": "updated",
-      "channel": "stable",
+      "checkedAt": "2026-12-11T20:27:56Z",
+      "verifiedAt": "2026-12-11T20:27:56Z",
+      "version": "2604",
+      "releaseDate": "2026-11-26",
       "via": "asus",
       "official": true,
-      "version": "2604",
-      "releaseDate": "2026-11-26"
+      "state": "unchanged",
+      "channel": "stable"
     },
     "asus-proart-z790-creator-wifi": {
       "feed": "asus",
-      "checkedAt": "2026-12-11T01:53:12Z",
-      "verifiedAt": "2026-12-11T01:53:12Z",
-      "state": "updated",
-      "channel": "stable",
+      "checkedAt": "2026-12-11T20:28:01Z",
+      "verifiedAt": "2026-12-11T20:28:01Z",
+      "version": "3301",
+      "releaseDate": "2026-11-04",
       "via": "asus",
       "official": true,
-      "version": "3301",
-      "releaseDate": "2026-11-04"
+      "state": "unchanged",
+      "channel": "stable"
     },
     "asus-rog-strix-b650-a-gaming-wifi": {
       "feed": "asus",
-      "checkedAt": "2026-12-11T01:53:27Z",
-      "verifiedAt": "2026-12-11T01:53:27Z",
-      "state": "updated",
-      "channel": "stable",
+      "checkedAt": "2026-12-11T20:28:19Z",
+      "verifiedAt": "2026-12-11T20:28:19Z",
+      "version": "4004",
+      "releaseDate": "2026-09-21",
       "via": "asus",
       "official": true,
-      "version": "4004",
-      "releaseDate": "2026-09-21"
+      "state": "unchanged",
+      "channel": "stable"
     },
     "asus-rog-strix-b650e-f-gaming-wifi": {
       "feed": "asus",
-      "checkedAt": "2026-12-11T01:52:55Z",
-      "verifiedAt": "2026-12-11T01:52:55Z",
+      "checkedAt": "2026-12-11T20:27:40Z",
+      "verifiedAt": "2026-12-11T20:27:40Z",
       "version": "4004",
       "releaseDate": "2026-09-21",
       "via": "asus",
@@ -177,19 +177,19 @@
     },
     "asus-rog-strix-x870-f-gaming-wifi": {
       "feed": "asus",
-      "checkedAt": "2026-12-11T01:53:32Z",
-      "verifiedAt": "2026-12-11T01:53:32Z",
-      "state": "updated",
-      "channel": "stable",
+      "checkedAt": "2026-12-11T20:28:24Z",
+      "verifiedAt": "2026-12-11T20:28:24Z",
+      "version": "2604",
+      "releaseDate": "2026-11-26",
       "via": "asus",
       "official": true,
-      "version": "2604",
-      "releaseDate": "2026-11-26"
+      "state": "unchanged",
+      "channel": "stable"
     },
     "asus-rog-strix-x870e-e-gaming-wifi": {
       "feed": "asus",
-      "checkedAt": "2026-12-11T01:53:02Z",
-      "verifiedAt": "2026-12-11T01:53:02Z",
+      "checkedAt": "2026-12-11T20:27:42Z",
+      "verifiedAt": "2026-12-11T20:27:42Z",
       "version": "2604",
       "releaseDate": "2026-11-26",
       "via": "asus",
@@ -199,19 +199,19 @@
     },
     "asus-rog-strix-x870e-e-gaming-wifi7-neo": {
       "feed": "asus",
-      "checkedAt": "2026-12-11T01:53:45Z",
-      "verifiedAt": "2026-12-11T01:53:45Z",
-      "state": "updated",
-      "channel": "stable",
+      "checkedAt": "2026-12-11T20:28:41Z",
+      "verifiedAt": "2026-12-11T20:28:41Z",
+      "version": "1204",
+      "releaseDate": "2026-11-26",
       "via": "asus",
       "official": true,
-      "version": "1204",
-      "releaseDate": "2026-11-26"
+      "state": "unchanged",
+      "channel": "stable"
     },
     "asus-rog-strix-z790-e-gaming-wifi": {
       "feed": "asus",
-      "checkedAt": "2026-12-11T01:53:03Z",
-      "verifiedAt": "2026-12-11T01:53:03Z",
+      "checkedAt": "2026-12-11T20:27:44Z",
+      "verifiedAt": "2026-12-11T20:27:44Z",
       "version": "3301",
       "releaseDate": "2026-11-04",
       "via": "asus",
@@ -221,30 +221,30 @@
     },
     "asus-rog-strix-z790-e-gaming-wifi-ii": {
       "feed": "asus",
-      "checkedAt": "2026-12-11T01:53:42Z",
-      "verifiedAt": "2026-12-11T01:53:42Z",
-      "state": "updated",
-      "channel": "stable",
+      "checkedAt": "2026-12-11T20:28:37Z",
+      "verifiedAt": "2026-12-11T20:28:37Z",
+      "version": "2301",
+      "releaseDate": "2026-11-06",
       "via": "asus",
       "official": true,
-      "version": "2301",
-      "releaseDate": "2026-11-06"
+      "state": "unchanged",
+      "channel": "stable"
     },
     "asus-rog-strix-z890-e-gaming-wifi": {
       "feed": "asus",
-      "checkedAt": "2026-12-11T01:53:37Z",
-      "verifiedAt": "2026-12-11T01:53:37Z",
-      "state": "updated",
-      "channel": "stable",
+      "checkedAt": "2026-12-11T20:28:30Z",
+      "verifiedAt": "2026-12-11T20:28:30Z",
+      "version": "3503",
+      "releaseDate": "2026-12-04",
       "via": "asus",
       "official": true,
-      "version": "3503",
-      "releaseDate": "2026-12-04"
+      "state": "unchanged",
+      "channel": "stable"
     },
     "asus-tuf-gaming-b650-plus-wifi": {
       "feed": "asus",
-      "checkedAt": "2026-12-11T01:52:56Z",
-      "verifiedAt": "2026-12-11T01:52:56Z",
+      "checkedAt": "2026-12-11T20:27:41Z",
+      "verifiedAt": "2026-12-11T20:27:41Z",
       "version": "4004",
       "releaseDate": "2026-09-21",
       "via": "asus",
@@ -254,58 +254,58 @@
     },
     "asus-tuf-gaming-b850-plus-wifi": {
       "feed": "asus",
-      "checkedAt": "2026-12-11T01:53:23Z",
-      "verifiedAt": "2026-12-11T01:53:23Z",
-      "state": "updated",
-      "channel": "stable",
+      "checkedAt": "2026-12-11T20:28:13Z",
+      "verifiedAt": "2026-12-11T20:28:13Z",
+      "version": "1804",
+      "releaseDate": "2026-09-21",
       "via": "asus",
       "official": true,
-      "version": "1804",
-      "releaseDate": "2026-09-21"
+      "state": "unchanged",
+      "channel": "stable"
     },
     "asus-tuf-gaming-x870-plus-wifi": {
       "feed": "asus",
-      "checkedAt": "2026-12-11T01:53:16Z",
-      "verifiedAt": "2026-12-11T01:53:16Z",
-      "state": "updated",
-      "channel": "stable",
+      "checkedAt": "2026-12-11T20:28:09Z",
+      "verifiedAt": "2026-12-11T20:28:09Z",
+      "version": "1805",
+      "releaseDate": "2026-09-30",
       "via": "asus",
       "official": true,
-      "version": "1805",
-      "releaseDate": "2026-09-30"
+      "state": "unchanged",
+      "channel": "stable"
     },
     "crucial-t700": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:53Z",
+      "checkedAt": "2026-12-11T20:28:50Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "elgato-stream-deck-mk2": {
       "feed": "lvfs",
-      "checkedAt": "2026-12-11T01:54:00Z",
+      "checkedAt": "2026-12-11T20:28:57Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Not published on LVFS; the vendor ships firmware through its own tool"
     },
     "elgato-wave-3": {
       "feed": "lvfs",
-      "checkedAt": "2026-12-11T01:53:59Z",
+      "checkedAt": "2026-12-11T20:28:57Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Not published on LVFS; the vendor ships firmware through its own tool"
     },
     "epomaker-galaxy70": {
       "feed": "lvfs",
-      "checkedAt": "2026-12-11T01:54:00Z",
+      "checkedAt": "2026-12-11T20:28:58Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Not published on LVFS; the vendor ships firmware through its own tool"
     },
     "gigabyte-b650-aorus-elite-ax": {
       "feed": "firmwatch",
-      "checkedAt": "2026-12-11T01:53:49Z",
-      "verifiedAt": "2026-12-11T01:53:49Z",
+      "checkedAt": "2026-12-11T20:28:48Z",
+      "verifiedAt": "2026-12-11T20:28:48Z",
       "version": "F42e",
       "releaseDate": "2026-10-19",
       "via": "firmwatch",
@@ -315,77 +315,77 @@
     },
     "intel-600-series-chipset": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:59Z",
+      "checkedAt": "2026-12-11T20:28:57Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "intel-700-series-chipset": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:59Z",
+      "checkedAt": "2026-12-11T20:28:57Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "intel-800-series-chipset": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:59Z",
+      "checkedAt": "2026-12-11T20:28:57Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "intel-i225": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:58Z",
+      "checkedAt": "2026-12-11T20:28:55Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "intel-i226": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:58Z",
+      "checkedAt": "2026-12-11T20:28:55Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "kingston-kc3000": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:53Z",
+      "checkedAt": "2026-12-11T20:28:50Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "kingston-nv2": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:53Z",
+      "checkedAt": "2026-12-11T20:28:50Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "logitech-g-lightspeed": {
       "feed": "lvfs",
-      "checkedAt": "2026-12-11T01:54:01Z",
+      "checkedAt": "2026-12-11T20:28:58Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "logitech-unifying-receiver": {
       "feed": "lvfs",
-      "checkedAt": "2026-12-11T01:54:01Z",
+      "checkedAt": "2026-12-11T20:28:58Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Not published on LVFS; the vendor ships firmware through its own tool"
     },
     "mchose-a7-ultra": {
       "feed": "lvfs",
-      "checkedAt": "2026-12-11T01:54:00Z",
+      "checkedAt": "2026-12-11T20:28:57Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Not published on LVFS; the vendor ships firmware through its own tool"
     },
     "mchose-x9": {
       "feed": "lvfs",
-      "checkedAt": "2026-12-11T01:54:00Z",
+      "checkedAt": "2026-12-11T20:28:57Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Not published on LVFS; the vendor ships firmware through its own tool"
@@ -406,8 +406,8 @@
           "outcome": "ok"
         }
       ],
-      "checkedAt": "2026-12-11T01:52:47Z",
-      "verifiedAt": "2026-12-11T01:52:47Z",
+      "checkedAt": "2026-12-11T20:27:31Z",
+      "verifiedAt": "2026-12-11T20:27:31Z",
       "version": "1.R4",
       "releaseDate": "2026-12-07",
       "via": "flashmyboard",
@@ -431,8 +431,8 @@
           "outcome": "ok"
         }
       ],
-      "checkedAt": "2026-12-11T01:52:48Z",
-      "verifiedAt": "2026-12-11T01:52:48Z",
+      "checkedAt": "2026-12-11T20:27:32Z",
+      "verifiedAt": "2026-12-11T20:27:32Z",
       "version": "1.A94",
       "releaseDate": "2026-12-02",
       "via": "flashmyboard",
@@ -456,8 +456,8 @@
           "outcome": "ok"
         }
       ],
-      "checkedAt": "2026-12-11T01:52:51Z",
-      "verifiedAt": "2026-12-11T01:52:51Z",
+      "checkedAt": "2026-12-11T20:27:35Z",
+      "verifiedAt": "2026-12-11T20:27:35Z",
       "version": "2.AC7",
       "releaseDate": "2026-11-27",
       "via": "flashmyboard",
@@ -481,7 +481,7 @@
           "outcome": "FlashMyBoard needs the board code to identify this exact model"
         }
       ],
-      "checkedAt": "2026-12-11T01:52:49Z",
+      "checkedAt": "2026-12-11T20:27:33Z",
       "verifiedAt": null,
       "state": "kept",
       "message": "msi: MSI support refused the request (403); firmwatch: FirmWatch page did not show a release for this board; flashmyboard: FlashMyBoard needs the board code to identify this exact model"
@@ -502,8 +502,8 @@
           "outcome": "ok"
         }
       ],
-      "checkedAt": "2026-12-11T01:52:50Z",
-      "verifiedAt": "2026-12-11T01:52:50Z",
+      "checkedAt": "2026-12-11T20:27:34Z",
+      "verifiedAt": "2026-12-11T20:27:34Z",
       "version": "1.N5",
       "releaseDate": "2026-12-07",
       "via": "flashmyboard",
@@ -527,8 +527,8 @@
           "outcome": "ok"
         }
       ],
-      "checkedAt": "2026-12-11T01:52:54Z",
-      "verifiedAt": "2026-12-11T01:52:54Z",
+      "checkedAt": "2026-12-11T20:27:38Z",
+      "verifiedAt": "2026-12-11T20:27:38Z",
       "version": "1.AAA",
       "releaseDate": "2026-11-17",
       "via": "flashmyboard",
@@ -538,7 +538,7 @@
     },
     "msi-mystic-light": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:59Z",
+      "checkedAt": "2026-12-11T20:28:57Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
@@ -559,8 +559,8 @@
           "outcome": "ok"
         }
       ],
-      "checkedAt": "2026-12-11T01:52:55Z",
-      "verifiedAt": "2026-12-11T01:52:55Z",
+      "checkedAt": "2026-12-11T20:27:39Z",
+      "verifiedAt": "2026-12-11T20:27:39Z",
       "version": "1.M4",
       "releaseDate": "2026-12-07",
       "via": "flashmyboard",
@@ -584,8 +584,8 @@
           "outcome": "ok"
         }
       ],
-      "checkedAt": "2026-12-11T01:52:46Z",
-      "verifiedAt": "2026-12-11T01:52:46Z",
+      "checkedAt": "2026-12-11T20:27:30Z",
+      "verifiedAt": "2026-12-11T20:27:30Z",
       "version": "1.T4",
       "releaseDate": "2026-12-07",
       "via": "flashmyboard",
@@ -609,8 +609,8 @@
           "outcome": "ok"
         }
       ],
-      "checkedAt": "2026-12-11T01:52:53Z",
-      "verifiedAt": "2026-12-11T01:52:53Z",
+      "checkedAt": "2026-12-11T20:27:36Z",
+      "verifiedAt": "2026-12-11T20:27:36Z",
       "version": "1.A95",
       "releaseDate": "2026-11-23",
       "via": "flashmyboard",
@@ -620,8 +620,8 @@
     },
     "nvidia-geforce-rtx-4060": {
       "feed": "nvidia",
-      "checkedAt": "2026-12-11T01:53:57Z",
-      "verifiedAt": "2026-12-11T01:53:57Z",
+      "checkedAt": "2026-12-11T20:28:54Z",
+      "verifiedAt": "2026-12-11T20:28:54Z",
       "version": "621.47",
       "releaseDate": "2026-12-01",
       "via": "nvidia",
@@ -631,8 +631,8 @@
     },
     "nvidia-geforce-rtx-4070": {
       "feed": "nvidia",
-      "checkedAt": "2026-12-11T01:53:57Z",
-      "verifiedAt": "2026-12-11T01:53:57Z",
+      "checkedAt": "2026-12-11T20:28:54Z",
+      "verifiedAt": "2026-12-11T20:28:54Z",
       "version": "621.47",
       "releaseDate": "2026-12-01",
       "via": "nvidia",
@@ -642,8 +642,8 @@
     },
     "nvidia-geforce-rtx-4070-super": {
       "feed": "nvidia",
-      "checkedAt": "2026-12-11T01:53:57Z",
-      "verifiedAt": "2026-12-11T01:53:57Z",
+      "checkedAt": "2026-12-11T20:28:54Z",
+      "verifiedAt": "2026-12-11T20:28:54Z",
       "version": "621.47",
       "releaseDate": "2026-12-01",
       "via": "nvidia",
@@ -653,8 +653,8 @@
     },
     "nvidia-geforce-rtx-4080-super": {
       "feed": "nvidia",
-      "checkedAt": "2026-12-11T01:53:57Z",
-      "verifiedAt": "2026-12-11T01:53:57Z",
+      "checkedAt": "2026-12-11T20:28:54Z",
+      "verifiedAt": "2026-12-11T20:28:54Z",
       "version": "621.47",
       "releaseDate": "2026-12-01",
       "via": "nvidia",
@@ -664,8 +664,8 @@
     },
     "nvidia-geforce-rtx-4090": {
       "feed": "nvidia",
-      "checkedAt": "2026-12-11T01:53:56Z",
-      "verifiedAt": "2026-12-11T01:53:56Z",
+      "checkedAt": "2026-12-11T20:28:54Z",
+      "verifiedAt": "2026-12-11T20:28:54Z",
       "version": "621.47",
       "releaseDate": "2026-12-01",
       "via": "nvidia",
@@ -675,8 +675,8 @@
     },
     "nvidia-geforce-rtx-5060-ti": {
       "feed": "nvidia",
-      "checkedAt": "2026-12-11T01:53:56Z",
-      "verifiedAt": "2026-12-11T01:53:56Z",
+      "checkedAt": "2026-12-11T20:28:54Z",
+      "verifiedAt": "2026-12-11T20:28:54Z",
       "version": "621.47",
       "releaseDate": "2026-12-01",
       "via": "nvidia",
@@ -686,8 +686,8 @@
     },
     "nvidia-geforce-rtx-5070": {
       "feed": "nvidia",
-      "checkedAt": "2026-12-11T01:53:56Z",
-      "verifiedAt": "2026-12-11T01:53:56Z",
+      "checkedAt": "2026-12-11T20:28:53Z",
+      "verifiedAt": "2026-12-11T20:28:53Z",
       "version": "621.47",
       "releaseDate": "2026-12-01",
       "via": "nvidia",
@@ -697,8 +697,8 @@
     },
     "nvidia-geforce-rtx-5070-ti": {
       "feed": "nvidia",
-      "checkedAt": "2026-12-11T01:53:56Z",
-      "verifiedAt": "2026-12-11T01:53:56Z",
+      "checkedAt": "2026-12-11T20:28:52Z",
+      "verifiedAt": "2026-12-11T20:28:52Z",
       "version": "621.47",
       "releaseDate": "2026-12-01",
       "via": "nvidia",
@@ -708,8 +708,8 @@
     },
     "nvidia-geforce-rtx-5080": {
       "feed": "nvidia",
-      "checkedAt": "2026-12-11T01:53:56Z",
-      "verifiedAt": "2026-12-11T01:53:56Z",
+      "checkedAt": "2026-12-11T20:28:52Z",
+      "verifiedAt": "2026-12-11T20:28:52Z",
       "version": "621.47",
       "releaseDate": "2026-12-01",
       "via": "nvidia",
@@ -719,8 +719,8 @@
     },
     "nvidia-geforce-rtx-5090": {
       "feed": "nvidia",
-      "checkedAt": "2026-12-11T01:53:56Z",
-      "verifiedAt": "2026-12-11T01:53:56Z",
+      "checkedAt": "2026-12-11T20:28:52Z",
+      "verifiedAt": "2026-12-11T20:28:52Z",
       "version": "621.47",
       "releaseDate": "2026-12-01",
       "via": "nvidia",
@@ -730,43 +730,43 @@
     },
     "razer-deathadder-v3": {
       "feed": "lvfs",
-      "checkedAt": "2026-12-11T01:54:01Z",
+      "checkedAt": "2026-12-11T20:28:58Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "realtek-2-5gbe": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:57Z",
+      "checkedAt": "2026-12-11T20:28:54Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "sabrent-rocket-4-plus": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:53Z",
+      "checkedAt": "2026-12-11T20:28:50Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "samsung-980-pro": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:53Z",
+      "checkedAt": "2026-12-11T20:28:50Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "samsung-990-pro": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:52Z",
+      "checkedAt": "2026-12-11T20:28:50Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
     },
     "sandisk-wd-black-sn8100": {
       "feed": "sandisk",
-      "checkedAt": "2026-12-11T01:53:52Z",
-      "verifiedAt": "2026-12-11T01:53:52Z",
+      "checkedAt": "2026-12-11T20:28:50Z",
+      "verifiedAt": "2026-12-11T20:28:50Z",
       "version": "830ZRR0A",
       "releaseDate": null,
       "via": "sandisk",
@@ -776,8 +776,8 @@
     },
     "wd-black-sn770": {
       "feed": "sandisk",
-      "checkedAt": "2026-12-11T01:53:49Z",
-      "verifiedAt": "2026-12-11T01:53:49Z",
+      "checkedAt": "2026-12-11T20:28:48Z",
+      "verifiedAt": "2026-12-11T20:28:48Z",
       "version": "731150WD",
       "releaseDate": null,
       "via": "sandisk",
@@ -787,8 +787,8 @@
     },
     "wd-black-sn850": {
       "feed": "sandisk",
-      "checkedAt": "2026-12-11T01:53:50Z",
-      "verifiedAt": "2026-12-11T01:53:50Z",
+      "checkedAt": "2026-12-11T20:28:49Z",
+      "verifiedAt": "2026-12-11T20:28:49Z",
       "version": "615400WD",
       "releaseDate": null,
       "via": "sandisk",
@@ -798,8 +798,8 @@
     },
     "wd-black-sn850x": {
       "feed": "sandisk",
-      "checkedAt": "2026-12-11T01:53:50Z",
-      "verifiedAt": "2026-12-11T01:53:50Z",
+      "checkedAt": "2026-12-11T20:28:48Z",
+      "verifiedAt": "2026-12-11T20:28:48Z",
       "version": "638211WD",
       "releaseDate": null,
       "via": "sandisk",
@@ -809,8 +809,8 @@
     },
     "wd-blue-sn580": {
       "feed": "sandisk",
-      "checkedAt": "2026-12-11T01:53:51Z",
-      "verifiedAt": "2026-12-11T01:53:51Z",
+      "checkedAt": "2026-12-11T20:28:49Z",
+      "verifiedAt": "2026-12-11T20:28:49Z",
       "version": "281070WD",
       "releaseDate": null,
       "via": "sandisk",
@@ -820,7 +820,7 @@
     },
     "wdc-wd10ezex": {
       "feed": "manual",
-      "checkedAt": "2026-12-11T01:53:51Z",
+      "checkedAt": "2026-12-11T20:28:49Z",
       "verifiedAt": null,
       "state": "manual",
       "message": "Vendor publishes no machine-readable firmware version"
