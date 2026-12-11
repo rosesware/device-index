@@ -1,8 +1,72 @@
 {
   "$schema": "./firmware-db.schema.json",
   "schemaVersion": 3,
-  "generatedAt": "2026-12-10",
+  "generatedAt": "2026-12-11",
   "motherboards": [
+    {
+      "id": "asus-proart-b650-creator",
+      "vendor": "ASUS",
+      "model": "PROART B650-CREATOR",
+      "match": {
+        "board": "PROART B650-CREATOR"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "PROART B650-CREATOR BIOS",
+      "url": "https://www.asus.com/supportonly/proart%20b650-creator/helpdesk_bios/",
+      "versionCheck": "live",
+      "latestVersion": "4104",
+      "releaseDate": "2026-11-30",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ProArt-B650-CREATOR-ASUS-4104.ZIP?model=ProArt%20B650-CREATOR",
+      "source": "ASUS support API"
+    },
+    {
+      "id": "asus-proart-x870e-creator-wifi",
+      "vendor": "ASUS",
+      "model": "PROART X870E-CREATOR WIFI",
+      "match": {
+        "board": "PROART X870E-CREATOR WIFI"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "PROART X870E-CREATOR WIFI BIOS",
+      "url": "https://www.asus.com/supportonly/proart%20x870e-creator%20wifi/helpdesk_bios/",
+      "versionCheck": "live",
+      "latestVersion": "2604",
+      "releaseDate": "2026-11-26",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ProArt-X870E-CREATOR-WIFI-ASUS-2604.ZIP?model=ProArt%20X870E-CREATOR%20WIFI",
+      "source": "ASUS support API"
+    },
+    {
+      "id": "asus-proart-z790-creator-wifi",
+      "vendor": "ASUS",
+      "model": "PROART Z790-CREATOR WIFI",
+      "match": {
+        "board": "PROART Z790-CREATOR WIFI"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "PROART Z790-CREATOR WIFI BIOS",
+      "url": "https://www.asus.com/supportonly/proart%20z790-creator%20wifi/helpdesk_bios/",
+      "versionCheck": "live",
+      "latestVersion": "3301",
+      "releaseDate": "2026-11-04",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ProArt-Z790-CREATOR-WIFI-ASUS-3301.zip?model=ProArt%20Z790-CREATOR%20WIFI",
+      "source": "ASUS support API"
+    },
+    {
+      "id": "asus-rog-strix-b650-a-gaming-wifi",
+      "vendor": "ASUS",
+      "model": "ROG STRIX B650-A GAMING WIFI",
+      "match": {
+        "board": "ROG STRIX B650-A GAMING WIFI"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "ROG STRIX B650-A GAMING WIFI BIOS",
+      "url": "https://www.asus.com/supportonly/rog%20strix%20b650-a%20gaming%20wifi/helpdesk_bios/",
+      "versionCheck": "live",
+      "latestVersion": "4004",
+      "releaseDate": "2026-09-21",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-B650-A-GAMING-WIFI-ASUS-4004.ZIP?model=ROG%20STRIX%20B650-A%20GAMING%20WIFI",
+      "source": "ASUS support API"
+    },
     {
       "id": "asus-rog-strix-b650e-f-gaming-wifi",
       "vendor": "ASUS",
@@ -17,6 +81,22 @@
       "latestVersion": "4004",
       "releaseDate": "2026-09-21",
       "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-B650E-F-GAMING-WIFI-ASUS-4004.ZIP?model=ROG%20STRIX%20B650E-F%20GAMING%20WIFI",
+      "source": "ASUS support API"
+    },
+    {
+      "id": "asus-rog-strix-x870-f-gaming-wifi",
+      "vendor": "ASUS",
+      "model": "ROG STRIX X870-F GAMING WIFI",
+      "match": {
+        "board": "ROG STRIX X870-F GAMING WIFI"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "ROG STRIX X870-F GAMING WIFI BIOS",
+      "url": "https://www.asus.com/supportonly/rog%20strix%20x870-f%20gaming%20wifi/helpdesk_bios/",
+      "versionCheck": "live",
+      "latestVersion": "2604",
+      "releaseDate": "2026-11-26",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-X870-F-GAMING-WIFI-ASUS-2604.ZIP?model=ROG%20STRIX%20X870-F%20GAMING%20WIFI",
       "source": "ASUS support API"
     },
     {
@@ -36,6 +116,22 @@
       "source": "ASUS support API"
     },
     {
+      "id": "asus-rog-strix-x870e-e-gaming-wifi7-neo",
+      "vendor": "ASUS",
+      "model": "ROG STRIX X870E-E GAMING WIFI7 NEO",
+      "match": {
+        "board": "ROG STRIX X870E-E GAMING WIFI7 NEO"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "ROG STRIX X870E-E GAMING WIFI7 NEO BIOS",
+      "url": "https://www.asus.com/supportonly/rog%20strix%20x870e-e%20gaming%20wifi7%20neo/helpdesk_bios/",
+      "versionCheck": "live",
+      "latestVersion": "1204",
+      "releaseDate": "2026-11-26",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-X870E-E-GAMING-WIFI7-NEO-ASUS-1204.ZIP?model=ROG%20STRIX%20X870E-E%20GAMING%20WIFI7%20NEO",
+      "source": "ASUS support API"
+    },
+    {
       "id": "asus-rog-strix-z790-e-gaming-wifi",
       "vendor": "ASUS",
       "model": "ROG STRIX Z790-E GAMING WIFI",
@@ -52,6 +148,38 @@
       "source": "ASUS support API"
     },
     {
+      "id": "asus-rog-strix-z790-e-gaming-wifi-ii",
+      "vendor": "ASUS",
+      "model": "ROG STRIX Z790-E GAMING WIFI II",
+      "match": {
+        "board": "ROG STRIX Z790-E GAMING WIFI II"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "ROG STRIX Z790-E GAMING WIFI II BIOS",
+      "url": "https://www.asus.com/supportonly/rog%20strix%20z790-e%20gaming%20wifi%20ii/helpdesk_bios/",
+      "versionCheck": "live",
+      "latestVersion": "2301",
+      "releaseDate": "2026-11-06",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-Z790-E-GAMING-WIFI-II-ASUS-2301.zip?model=ROG%20STRIX%20Z790-E%20GAMING%20WIFI%20II",
+      "source": "ASUS support API"
+    },
+    {
+      "id": "asus-rog-strix-z890-e-gaming-wifi",
+      "vendor": "ASUS",
+      "model": "ROG STRIX Z890-E GAMING WIFI",
+      "match": {
+        "board": "ROG STRIX Z890-E GAMING WIFI"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "ROG STRIX Z890-E GAMING WIFI BIOS",
+      "url": "https://www.asus.com/supportonly/rog%20strix%20z890-e%20gaming%20wifi/helpdesk_bios/",
+      "versionCheck": "live",
+      "latestVersion": "3503",
+      "releaseDate": "2026-12-04",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-Z890-E-GAMING-WIFI-ASUS-3503.ZIP?model=ROG%20STRIX%20Z890-E%20GAMING%20WIFI",
+      "source": "ASUS support API"
+    },
+    {
       "id": "asus-tuf-gaming-b650-plus-wifi",
       "vendor": "ASUS",
       "model": "TUF GAMING B650-PLUS WIFI",
@@ -65,6 +193,38 @@
       "latestVersion": "4004",
       "releaseDate": "2026-09-21",
       "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/TUF-GAMING-B650-PLUS-WIFI-ASUS-4004.ZIP?model=TUF%20GAMING%20B650-PLUS%20WIFI",
+      "source": "ASUS support API"
+    },
+    {
+      "id": "asus-tuf-gaming-b850-plus-wifi",
+      "vendor": "ASUS",
+      "model": "TUF GAMING B850-PLUS WIFI",
+      "match": {
+        "board": "TUF GAMING B850-PLUS WIFI"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "TUF GAMING B850-PLUS WIFI BIOS",
+      "url": "https://www.asus.com/supportonly/tuf%20gaming%20b850-plus%20wifi/helpdesk_bios/",
+      "versionCheck": "live",
+      "latestVersion": "1804",
+      "releaseDate": "2026-09-21",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/TUF-GAMING-B850-PLUS-WIFI-ASUS-1804.ZIP?model=TUF%20GAMING%20B850-PLUS%20WIFI",
+      "source": "ASUS support API"
+    },
+    {
+      "id": "asus-tuf-gaming-x870-plus-wifi",
+      "vendor": "ASUS",
+      "model": "TUF GAMING X870-PLUS WIFI",
+      "match": {
+        "board": "TUF GAMING X870-PLUS WIFI"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "TUF GAMING X870-PLUS WIFI BIOS",
+      "url": "https://www.asus.com/supportonly/tuf%20gaming%20x870-plus%20wifi/helpdesk_bios/",
+      "versionCheck": "live",
+      "latestVersion": "1805",
+      "releaseDate": "2026-09-30",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/TUF-GAMING-X870-PLUS-WIFI-ASUS-1805.ZIP?model=TUF%20GAMING%20X870-PLUS%20WIFI",
       "source": "ASUS support API"
     },
     {
