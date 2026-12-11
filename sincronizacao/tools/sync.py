@@ -175,6 +175,11 @@ def release_index(targets,outcomes,previous,now):
         old=before.get(target['id'])
         if outcome is None:
             continue
+        if outcome.get('skipped'):
+            # never asked this run: no attempt happened, so the earlier observation and its attempt time stay exactly as they were
+            if old and old.get('model')==target['model'] and old.get('version'):
+                entries[target['id']]=old
+            continue
         release=outcome.get('release')
         if release:
             same=old and old.get('model')==target['model'] and old.get('version')==release['version'] and old.get('releaseDate')==release['date']

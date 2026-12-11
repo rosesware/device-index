@@ -39,7 +39,17 @@
       { "model": "ROG STRIX B650E-F GAMING WIFI", "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-b650e-f-gaming-wifi-model/helpdesk_bios/" },
       { "model": "TUF GAMING B650-PLUS WIFI", "url": "https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650-plus-wifi/helpdesk_bios/" },
       { "model": "ROG STRIX X870E-E GAMING WIFI", "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-x870e-e-gaming-wifi/helpdesk_bios/" },
-      { "model": "ROG STRIX Z790-E GAMING WIFI", "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-z790-e-gaming-wifi-model/helpdesk_bios/" }
+      { "model": "ROG STRIX Z790-E GAMING WIFI", "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-z790-e-gaming-wifi-model/helpdesk_bios/" },
+      { "model": "PROART B650-CREATOR", "url": "https://www.asus.com/supportonly/proart%20b650-creator/helpdesk_bios/" },
+      { "model": "PROART X870E-CREATOR WIFI", "url": "https://www.asus.com/supportonly/proart%20x870e-creator%20wifi/helpdesk_bios/" },
+      { "model": "PROART Z790-CREATOR WIFI", "url": "https://www.asus.com/supportonly/proart%20z790-creator%20wifi/helpdesk_bios/" },
+      { "model": "TUF GAMING X870-PLUS WIFI", "url": "https://www.asus.com/supportonly/tuf%20gaming%20x870-plus%20wifi/helpdesk_bios/" },
+      { "model": "TUF GAMING B850-PLUS WIFI", "url": "https://www.asus.com/supportonly/tuf%20gaming%20b850-plus%20wifi/helpdesk_bios/" },
+      { "model": "ROG STRIX B650-A GAMING WIFI", "url": "https://www.asus.com/supportonly/rog%20strix%20b650-a%20gaming%20wifi/helpdesk_bios/" },
+      { "model": "ROG STRIX X870-F GAMING WIFI", "url": "https://www.asus.com/supportonly/rog%20strix%20x870-f%20gaming%20wifi/helpdesk_bios/" },
+      { "model": "ROG STRIX Z890-E GAMING WIFI", "url": "https://www.asus.com/supportonly/rog%20strix%20z890-e%20gaming%20wifi/helpdesk_bios/" },
+      { "model": "ROG STRIX Z790-E GAMING WIFI II", "url": "https://www.asus.com/supportonly/rog%20strix%20z790-e%20gaming%20wifi%20ii/helpdesk_bios/" },
+      { "model": "ROG STRIX X870E-E GAMING WIFI7 NEO", "url": "https://www.asus.com/supportonly/rog%20strix%20x870e-e%20gaming%20wifi7%20neo/helpdesk_bios/" }
     ],
     "gigabyte": [
       { "model": "B650 AORUS ELITE AX", "url": "https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-rev-10-11/support#support-dl-bios" }

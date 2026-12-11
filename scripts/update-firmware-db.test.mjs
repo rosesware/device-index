@@ -400,7 +400,7 @@ test('build: in one run a failed board keeps its last observation while its neig
   } }
   try {
     await withfetch((u) => {
-      if (u.includes('firmwatch.io/motherboards/msi/msi-mag-b650-tomahawk-wifi')) return reply(200, page('MSI MAG B650 TOMAHAWK WIFI', '7D75v1R3', ok.releaseDate))
+      if (u.includes('firmwatch.io/motherboards/msi/msi-mag-b650-tomahawk-wifi')) return reply(200, page('MSI MAG B650 TOMAHAWK WIFI', `7D75v${ok.latestVersion.replace('.', '')}`, ok.releaseDate) /* the published version, whatever the daily run last stored */)
       if (u.includes('www.msi.com/api') || /msi\.com\/Motherboard/.test(u)) return reply(403, 'Access Denied')
       return u.includes('firmwatch.io') || u.includes('flashmyboard') ? reply(503) : reply(200, '<html></html>')
     }, async () => {
@@ -485,4 +485,35 @@ test('the MSI configuration: nine boards, unique exact names, no board code shar
   // the published match carries the code, which kore pins the board identity to
   const e = msiboards.find((t) => t.match.code)
   assert.equal(typeof e.match.code, 'string')
+})
+
+// the installed legacy client picks, among the entries whose board name is contained in the probe, the one with the longest name. a configured board
+// whose name is inside another configured (or known ASUS) model name would hand its release to that model unless the longer name has its own row
+const legacywinner = (rows, probe, maker) => {
+  const compact = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, '')
+  let best = null, score = 0
+  for (const e of rows) {
+    if (compact(e.vendor) !== compact(maker)) continue
+    const want = compact(e.match.board)
+    if (want && compact(probe).includes(want) && e.match.board.length > score) { best = e; score = e.match.board.length }
+  }
+  return best
+}
+
+test('legacy matching: every configured board resolves to itself in any order, and known look-alikes have their own rows', () => {
+  const rows = upd.targets.motherboards
+  for (const order of [rows, [...rows].reverse()]) {
+    for (const t of rows) assert.equal(legacywinner(order, t.match.board, t.vendor)?.id, t.id, t.id)
+  }
+  // ASUS lists these as separate models whose names contain a configured base model: they must be configured, so they win for themselves
+  const known = [['ROG STRIX Z790-E GAMING WIFI', 'ROG STRIX Z790-E GAMING WIFI II'], ['ROG STRIX X870E-E GAMING WIFI', 'ROG STRIX X870E-E GAMING WIFI7 NEO']]
+  for (const [base, alike] of known) {
+    assert.ok(rows.some((t) => t.model === base) && rows.some((t) => t.model === alike), `${alike} needs its own row next to ${base}`)
+    assert.equal(legacywinner(rows, alike, 'ASUS')?.model, alike)
+    assert.equal(legacywinner(rows, base, 'ASUS')?.model, base)
+  }
+  // a configured model contained in another configured model of the same maker is a risk the longer row has to cover: here both exist
+  for (const a of rows) for (const b of rows) {
+    if (a.id !== b.id && a.vendor === b.vendor && b.model.toLowerCase().replace(/[^a-z0-9]/g, '').includes(a.model.toLowerCase().replace(/[^a-z0-9]/g, ''))) assert.equal(legacywinner(rows, b.model, b.vendor).id, b.id)
+  }
 })

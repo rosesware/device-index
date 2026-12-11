@@ -22,6 +22,34 @@ def collect_release(model):
     finally:
         time.sleep(0.65)
 
+# an answer that says the route itself refuses this client: asking again, or for the next board, would only repeat the refusal
+BLOCKED=('HTTP Error 451','HTTP Error 403','HTTP Error 429')
+
+def rotate(models,now):
+    """The order of this run's requests. It starts one board later every hour, so a board the source keeps refusing can stop the boards behind it
+    in one run but never in every run: each board is first in line once every len(models) hours. Stateless, so a board never read successfully
+    (which the index leaves out) is rotated the same way."""
+    if not models:
+        return []
+    start=int(now.timestamp()//3600)%len(models)
+    return models[start:]+models[:start]
+
+def collect_all(models,collect=collect_release):
+    """One request per exact model, in order. After the first refusal (451, 403 or a 429 that fetch already waited out) no further board is
+    requested this run: every board not asked keeps its last observation and success time, and the run reports why. Healthy boards read
+    before the refusal are published independently."""
+    outcomes={}
+    refused=None
+    for model in models:
+        if refused:
+            outcomes[model]={'release':None,'error':'not requested after '+refused,'skipped':True}
+            continue
+        _,release,error=collect(model)
+        outcomes[model]={'release':release,'error':error}
+        if error and error.startswith(BLOCKED):
+            refused=error.strip().rstrip(':')
+    return outcomes
+
 def publication(index):
     """What a reader acts on: the board, its version, its date and its state. Timestamps are freshness, not publication."""
     return {k:(e.get('model'),e.get('version'),e.get('releaseDate'),'failed' if e.get('state')=='failed' else 'ok') for k,e in ((index or {}).get('entries') or {}).items()}
@@ -77,10 +105,7 @@ def main(argv=None):
     args=parser.parse_args(argv)
     now=dt.datetime.now(dt.timezone.utc)
     targets=sync.catalog_targets(args.catalog)
-    outcomes={}
-    for model in dict.fromkeys(t['model'] for t in targets):
-        _,release,error=collect_release(model)
-        outcomes[model]={'release':release,'error':error}
+    outcomes=collect_all(rotate(sorted(dict.fromkeys(t['model'] for t in targets)),now))
     previous=read_json(args.index)
     index=sync.release_index(targets,outcomes,previous,now)
     manifest=read_json(args.manifest)

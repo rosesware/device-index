@@ -70,6 +70,61 @@ class Pilot(unittest.TestCase):
         never,_,_=run(None,blocked,T0)
         self.assertNotIn(TARGETS[0]['id'],never['entries'])
 
+    def test_the_first_refusal_stops_the_run_and_every_board_not_asked_keeps_its_last_observation(self):
+        calls=[]
+        def collect(model):
+            calls.append(model)
+            if model==TARGETS[0]['model']:
+                return model,OK[model]['release'],None
+            return model,None,'HTTP Error 451: '
+        many=[t['model'] for t in TARGETS]+['PROART B650-CREATOR','TUF GAMING X870-PLUS WIFI']
+        outcomes=pilot.collect_all(many,collect)
+        self.assertEqual(calls,many[:2],'nothing is requested after the refusal')
+        self.assertIsNotNone(outcomes[many[0]]['release'])
+        self.assertTrue(all(outcomes[m]['release'] is None and 'not requested after HTTP Error 451' in outcomes[m]['error'] for m in many[2:]))
+        first,m,_=run(None,OK,T0)
+        index=sync.release_index(TARGETS,{TARGETS[0]['model']:outcomes[many[0]],TARGETS[1]['model']:outcomes[many[1]]},first,H(1))
+        kept=index['entries'][TARGETS[1]['id']]
+        self.assertEqual((kept['state'],kept['version'],kept['verifiedAt']),('failed','4004','2026-12-10T04:17:00Z'))
+        self.assertEqual(index['entries'][TARGETS[0]['id']]['verifiedAt'],'2026-12-10T05:17:00Z')
+
+    def test_boards_not_asked_after_a_refusal_keep_their_own_attempt_time_untouched(self):
+        first,m,_=run(None,OK,T0)
+        outcomes=pilot.collect_all([TARGETS[0]['model'],TARGETS[1]['model']],lambda model:(model,None,'HTTP Error 451: '))
+        index=sync.release_index(TARGETS,outcomes,first,H(1))
+        asked,skipped=index['entries'][TARGETS[0]['id']],index['entries'][TARGETS[1]['id']]
+        self.assertEqual((asked['state'],asked['checkedAt']),('failed','2026-12-10T05:17:00Z'),'the refused request is a recorded failed attempt')
+        self.assertEqual(skipped,first['entries'][TARGETS[1]['id']],'no attempt happened for the board that was not asked')
+
+    def test_a_board_that_is_always_refused_cannot_starve_the_others_across_hourly_runs(self):
+        boards=sorted(t['model'] for t in TARGETS)+['C','D','E']
+        blocked=boards[0]
+        asked_total=set()
+        for hour in range(len(boards)):
+            calls=[]
+            def collect(model):
+                calls.append(model)
+                return (model,None,'HTTP Error 451: ') if model==blocked else (model,{'version':'1','date':'2026-12-01'},None)
+            pilot.collect_all(pilot.rotate(boards,H(hour)),collect)
+            self.assertLessEqual(calls.count(blocked),1,'a refusal is never retried within a run')
+            asked_total|=set(calls)
+        self.assertEqual(asked_total,set(boards),'every board is asked in some run even though one board is always refused')
+        self.assertEqual(pilot.rotate([],T0),[])
+        self.assertEqual(sorted(pilot.rotate(boards,H(3))),sorted(boards))
+
+    def test_an_ordinary_failure_does_not_stop_the_other_boards(self):
+        def collect(model):
+            return (model,None,'timed out') if model=='A' else (model,{'version':'1','date':'2026-12-01'},None)
+        outcomes=pilot.collect_all(['A','B','C'],collect)
+        self.assertEqual([bool(outcomes[m]['release']) for m in 'ABC'],[False,True,True])
+
+    def test_a_board_is_never_given_another_models_earlier_release(self):
+        first,_,_=run(None,OK,T0)
+        # the same entry id now names a different exact model (a WIFI II sibling): the old observation is not inherited
+        moved=[{'id':TARGETS[0]['id'],'model':TARGETS[0]['model']+' II'}]
+        index=sync.release_index(moved,{moved[0]['model']:{'release':None,'error':'x'}},first,H(1))
+        self.assertNotIn(moved[0]['id'],index['entries'])
+
     def test_the_manifest_pins_the_exact_bytes_of_the_index(self):
         index,m,_=run(None,OK,T0)
         data=pilot.encode(index)
