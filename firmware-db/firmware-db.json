@@ -1,7 +1,7 @@
 {
   "$schema": "./firmware-db.schema.json",
   "schemaVersion": 3,
-  "generatedAt": "2026-12-11",
+  "generatedAt": "2026-12-12",
   "motherboards": [
     {
       "id": "asus-proart-b650-creator",
@@ -228,19 +228,35 @@
       "source": "ASUS support API"
     },
     {
-      "id": "gigabyte-b650-aorus-elite-ax",
+      "id": "gigabyte-b650-aorus-elite-ax-ice",
       "vendor": "Gigabyte",
-      "model": "B650 AORUS ELITE AX",
+      "model": "B650 AORUS ELITE AX ICE",
       "match": {
-        "board": "B650 AORUS ELITE AX"
+        "board": "B650 AORUS ELITE AX ICE"
       },
       "actionKind": "model-page",
-      "actionLabel": "B650 AORUS ELITE AX BIOS",
-      "url": "https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-rev-10-11/support#support-dl-bios",
+      "actionLabel": "B650 AORUS ELITE AX ICE BIOS",
+      "url": "https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-ICE/support#support-dl-bios",
       "versionCheck": "live",
-      "latestVersion": "F42e",
-      "releaseDate": "2026-10-19",
-      "directDownloadUrl": "https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f42e.zip?v=71f05f34335eeb0394a5d40aaf6a3b68",
+      "latestVersion": "F42",
+      "releaseDate": "2026-12-07",
+      "directDownloadUrl": "https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax-ice_8arpl245_f42.zip?v=7f7cdf8294eb0b162682653826693489",
+      "source": "FirmWatch (tracks the Gigabyte release)"
+    },
+    {
+      "id": "gigabyte-b650-aorus-elite-ax-v2",
+      "vendor": "Gigabyte",
+      "model": "B650 AORUS ELITE AX V2",
+      "match": {
+        "board": "B650 AORUS ELITE AX V2"
+      },
+      "actionKind": "model-page",
+      "actionLabel": "B650 AORUS ELITE AX V2 BIOS",
+      "url": "https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-V2/support#support-dl-bios",
+      "versionCheck": "live",
+      "latestVersion": "F42",
+      "releaseDate": "2026-12-07",
+      "directDownloadUrl": "https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax-v2_8arpl233_f42.zip?v=d9fbdb38f9052e4a2f9b414379efc570",
       "source": "FirmWatch (tracks the Gigabyte release)"
     },
     {

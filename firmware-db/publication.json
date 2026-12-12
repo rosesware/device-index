@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "sequence": 1,
+  "publishedAt": "2026-12-12T10:14:29Z",
+  "catalog": {
+    "file": "firmware-db.json",
+    "sha256": "4f80ed27c7de8d571756d6eb1a2f65a6fa3718dd318a04b55e736986b635b5fd",
+    "bytes": 45250,
+    "generatedAt": "2026-12-12"
+  },
+  "status": {
+    "file": "status.json",
+    "sha256": "bc793805627aa1dce4983681ad2b45581ef473482bb5b469f1ae5003d2f31ede",
+    "bytes": 24293
+  }
+}
