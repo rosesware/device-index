@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { load } from './lib/sources.mjs'
+import { validatepublication, PUBLICATION_FILE } from './lib/publication.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 export const LIMIT = 512 * 1024
@@ -64,7 +65,10 @@ function entryErrors(e, cat) {
 }
 
 // returns a list of problems; empty means kore will accept the file
-export function validate(bytes, previous = null, tracked = null) {
+// the ids a maintainer deliberately turned into support-only entries: a target declared feed "manual" in sources.json. a collector that
+// failed or came back empty never produces this declaration, so a live row can not leave through a bad run
+export const withdrawn = (targets) => new Set(Object.values(targets).flat().filter((t) => t.feed === 'manual').map((t) => t.id))
+export function validate(bytes, previous = null, tracked = null, declared = new Set()) {
   const errs = []
   if (bytes.length >= LIMIT) return [`size ${bytes.length} bytes is not below the ${LIMIT} byte cap`]
   let doc
@@ -101,7 +105,7 @@ export function validate(bytes, previous = null, tracked = null) {
     const all = (d) => new Map([...CATEGORIES.flatMap((c) => d[c] || []), ...(d.brandRules || [])].map((e) => [e.id, e]))
     const before = all(previous), after = all(doc)
     for (const [k, e] of before) {
-      if (!after.has(k)) { if (!tracked || tracked.has(k)) errs.push(`unexpected shrink: ${k} disappeared`) } else if (e.versionCheck === 'live' && after.get(k).versionCheck !== 'live') errs.push(`unexpected shrink: ${k} lost its live version`)
+      if (!after.has(k)) { if (!tracked || tracked.has(k)) errs.push(`unexpected shrink: ${k} disappeared`) } else if (e.versionCheck === 'live' && after.get(k).versionCheck !== 'live' && !declared.has(k)) errs.push(`unexpected shrink: ${k} lost its live version`)
     }
     if (doc.generatedAt < previous.generatedAt) errs.push(`generatedAt went backwards (${previous.generatedAt} to ${doc.generatedAt})`)
   }
@@ -145,9 +149,16 @@ function main() {
   } catch { console.warn('warning: no earlier version to compare against; shrink check skipped') }
   const src = load(join(here, '..', 'sources.json'))
   const tracked = new Set([...Object.values(src.targets).flat().map((t) => t.id), ...src.rules.map((r) => r.id)])
-  const errs = validate(bytes, previous, tracked)
+  const errs = validate(bytes, previous, tracked, withdrawn(src.targets))
   const status = join(here, '..', 'firmware-db', 'status.json')
   if (existsSync(status)) { try { JSON.parse(readFileSync(status, 'utf8')) } catch (e) { errs.push(`status.json invalid JSON: ${e.message}`) } }
+  // the numbered publication, when there is one, names exactly these catalog and status bytes and never goes back against the committed one
+  const pub = join(here, '..', 'firmware-db', PUBLICATION_FILE)
+  if (existsSync(pub)) {
+    let previousPub = null
+    try { previousPub = JSON.parse(execFileSync('git', ['show', `HEAD:firmware-db/${PUBLICATION_FILE}`], { cwd: join(here, '..'), stdio: ['ignore', 'pipe', 'ignore'] }).toString()) } catch { /* the first publication has no earlier one */ }
+    try { errs.push(...validatepublication(JSON.parse(readFileSync(pub, 'utf8')), bytes, existsSync(status) ? readFileSync(status) : null, previousPub)) } catch (e) { errs.push(`publication.json invalid JSON: ${e.message}`) }
+  }
   const asus = join(here, '..', 'firmware-db', 'asus-releases.json')
   if (existsSync(asus)) { try { errs.push(...validateindex(JSON.parse(readFileSync(asus, 'utf8')))) } catch (e) { errs.push(`asus-releases.json invalid JSON: ${e.message}`) } }
   const manifest = join(here, '..', 'firmware-db', 'manifest.json')

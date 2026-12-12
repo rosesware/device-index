@@ -7,7 +7,12 @@ import { validate, LIMIT } from './validate-db.mjs'
 
 const dbfile = new URL('../firmware-db/firmware-db.json', import.meta.url)
 const bytes = readFileSync(dbfile)
-const db = JSON.parse(bytes)
+const published = JSON.parse(bytes)
+// the previous state for the byte-for-byte test: the committed catalog (it follows sources.json by one run) with the one Gigabyte board that has a live release
+const db = structuredClone(published)
+// the model-level B650 AORUS ELITE AX row is retired: two PCB revisions list different BIOS releases and Windows does not report the revision
+db.motherboards = db.motherboards.filter((e) => e.id !== 'gigabyte-b650-aorus-elite-ax-v2' && e.id !== 'gigabyte-b650-aorus-elite-ax')
+db.motherboards.push({ id: 'gigabyte-b650-aorus-elite-ax-v2', vendor: 'Gigabyte', model: 'B650 AORUS ELITE AX V2', match: { board: 'B650 AORUS ELITE AX V2' }, actionKind: 'model-page', actionLabel: 'B650 AORUS ELITE AX V2 BIOS', url: 'https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-V2/support#support-dl-bios', versionCheck: 'live', latestVersion: 'F42e', releaseDate: '2026-10-19', source: 'FirmWatch (tracks the Gigabyte release)' })
 const base = JSON.parse(readFileSync(new URL('../sources.json', import.meta.url), 'utf8'))
 
 test('sources.json expands to unique, fully formed targets', () => {
@@ -37,7 +42,7 @@ test('sources.json typos are refused', () => {
 })
 
 test('the committed database passes the kore publish gate', () => {
-  assert.deepEqual(validate(bytes, db), [])
+  assert.deepEqual(validate(bytes, published), [])
   assert.ok(bytes.length < LIMIT)
 })
 
@@ -84,4 +89,47 @@ test('the gate accepts download.gigabyte.com and rejects spoofed, http and port 
   const withurl = (u) => { const d = structuredClone(db); const e = d.motherboards.find((x) => x.versionCheck === 'live'); e.directDownloadUrl = u; return validate(Buffer.from(JSON.stringify(d))) }
   assert.deepEqual(withurl('https://download.gigabyte.com/FileList/BIOS/x.zip?v=ab'), [])
   for (const bad of ['http://download.gigabyte.com/x.zip', 'https://download.gigabyte.com.evil.test/x.zip', 'https://download.gigabyte.com@evil.test/x.zip', 'https://download.gigabyte.com:8443/x.zip', 'https://www.gigabyte.com/x.zip']) assert.match(withurl(bad).join(), /directDownloadUrl host not allowed/, bad)
+})
+
+test('retiring the model-level Gigabyte row passes the publish gate, while degrading it in place would not', () => {
+  const ids = new Set(Object.values(load(new URL('../sources.json', import.meta.url)).targets).flat().map((t) => t.id))
+  const base = published.motherboards.find((e) => e.id === 'gigabyte-b650-aorus-elite-ax')
+  if (!base) return // already retired from the published catalog
+  const next = structuredClone(published); next.motherboards = next.motherboards.filter((e) => e.id !== base.id)
+  assert.ok(!ids.has(base.id), 'no longer a target')
+  assert.deepEqual(validate(Buffer.from(JSON.stringify(next)), published, ids), [])
+  const degraded = structuredClone(published); const row = degraded.motherboards.find((e) => e.id === base.id)
+  for (const k of ['latestVersion', 'releaseDate', 'directDownloadUrl']) delete row[k]
+  Object.assign(row, { versionCheck: 'manual', source: 'Gigabyte support' })
+  assert.match(validate(Buffer.from(JSON.stringify(degraded)), published, new Set()).join(), /lost its live version/)
+})
+
+test('a deliberate withdrawal is a tracked entry declared feed manual; a failed collection can never degrade a live row', () => {
+  const live = published.motherboards.find((e) => e.versionCheck === 'live')
+  const degraded = structuredClone(published); const row = degraded.motherboards.find((e) => e.id === live.id)
+  for (const k of ['latestVersion', 'releaseDate', 'directDownloadUrl']) delete row[k]
+  Object.assign(row, { versionCheck: 'manual', source: 'Vendor support', note: 'Check the official support page for the latest version' })
+  const ids = new Set(Object.values(load(new URL('../sources.json', import.meta.url)).targets).flat().map((t) => t.id))
+  const body = Buffer.from(JSON.stringify(degraded))
+  // the collector failing, an empty answer or a partial run all arrive here as the same degraded row: refused
+  assert.match(validate(body, published, ids).join(), /lost its live version/)
+  assert.match(validate(body, published, ids, new Set()).join(), /lost its live version/)
+  // only a target the maintainer declared as manual in sources.json may go from live to support-only
+  assert.deepEqual(validate(body, published, ids, new Set([live.id])), [])
+  // the declaration is per entry: it does not excuse another row
+  const other = published.motherboards.find((e) => e.versionCheck === 'live' && e.id !== live.id)
+  const both = structuredClone(degraded); const o = both.motherboards.find((e) => e.id === other.id)
+  for (const k of ['latestVersion', 'releaseDate', 'directDownloadUrl']) delete o[k]
+  Object.assign(o, { versionCheck: 'manual', source: 'Vendor support' })
+  assert.match(validate(Buffer.from(JSON.stringify(both)), published, ids, new Set([live.id])).join(), new RegExp(`${other.id} lost its live version`))
+})
+
+test('withdrawnids lists exactly the targets declared feed manual', async () => {
+  const { withdrawn } = await import('./validate-db.mjs')
+  const src = structuredClone(base); src.motherboards.msi[0] = { ...src.motherboards.msi[0], feed: 'manual' }
+  const t = expand(src).targets
+  const id = Object.values(t).flat().find((x) => x.feed === 'manual' && x.vendor === 'MSI')?.id
+  assert.ok(id)
+  assert.ok(withdrawn(t).has(id))
+  assert.ok(!withdrawn(load(new URL('../sources.json', import.meta.url)).targets).has('msi-pro-b650m-a-wifi'))
 })

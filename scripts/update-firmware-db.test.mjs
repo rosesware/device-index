@@ -4,7 +4,7 @@
 // fails like an unreachable vendor.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
@@ -17,6 +17,11 @@ const all = cats.flatMap((k) => db[k])
 const kinds = ['web-hub', 'model-page', 'brand-tool', 'brand-support']
 // no real waiting between retries in tests
 const upd = await import('./update-firmware-db.mjs')
+// the previous state for the Gigabyte tests: the committed catalog (generated, it follows sources.json by one run) with the one Gigabyte board that has a live release,
+// as the collection run of 2026-12-11 produced it. the model-level B650 AORUS ELITE AX row is retired: two PCB revisions list different BIOS releases
+const GBID = 'gigabyte-b650-aorus-elite-ax-v2'
+const GBDL = 'https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-a-elite-ax-v2_8arpl233_f42.zip?v=ab'
+const prior = (() => { const c = structuredClone(db); c.motherboards = c.motherboards.filter((e) => e.id !== GBID && e.id !== 'gigabyte-b650-aorus-elite-ax'); c.motherboards.push({ id: GBID, vendor: 'Gigabyte', model: 'B650 AORUS ELITE AX V2', match: { board: 'B650 AORUS ELITE AX V2' }, actionKind: 'model-page', actionLabel: 'B650 AORUS ELITE AX V2 BIOS', url: 'https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-V2/support#support-dl-bios', versionCheck: 'live', latestVersion: 'F42', releaseDate: '2026-10-19', directDownloadUrl: GBDL, source: 'FirmWatch (tracks the Gigabyte release)' }); return c })()
 upd.tuning.delay = 0
 for (const h of Object.keys(upd.spacing)) upd.spacing[h] = 0 // the polite per-host spacing would only slow the stubs
 
@@ -120,14 +125,14 @@ test('a schemaVersion 2 document is still read', () => {
 test('a vendor outage keeps the last-known-good entries and rules and still validates', async () => {
   globalThis.__zurusfetch = async () => ({ ok: false, status: 503, json: async () => null, text: async () => '', arrayBuffer: async () => new ArrayBuffer(0) })
   const { build } = await import('./update-firmware-db.mjs')
-  const { out } = await build(db)
+  const { out } = await build(prior)
   for (const cat of cats) {
-    for (const e of db[cat].filter((x) => x.versionCheck === 'live')) {
+    for (const e of prior[cat].filter((x) => x.versionCheck === 'live')) {
       const kept = out[cat].find((x) => x.id === e.id)
       assert.equal(kept?.latestVersion, e.latestVersion, e.id)
     }
   }
-  assert.equal(out.brandRules.length, db.brandRules.length, 'rules survive an outage')
+  assert.equal(out.brandRules.length, prior.brandRules.length, 'rules survive an outage')
   assert.ok(validatedb({ schemaVersion: 3, generatedAt: '2026-01-01', ...out }))
 })
 
@@ -192,10 +197,10 @@ const gigaboard = { id: 'gigabyte-x', vendor: 'Gigabyte', model: 'B650 AORUS ELI
 test('firmwatch pages are accepted only for the same board, with a strict version and date', () => {
   const { firmwatchrelease } = upd
   assert.deepEqual(firmwatchrelease(page('MSI PRO B650M-A WiFi', '7D77v1T3', '2026-09-11'), msiboard), { version: '1.T3', date: '2026-09-11' }, 'MSI vendor format is normalised')
-  assert.deepEqual(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX', 'F42e', '2026-10-19'), gigaboard), { version: 'F42e', date: '2026-10-19', download: 'https://download.gigabyte.com/FileList/BIOS/x.zip' }, 'the official Gigabyte archive link is carried')
-  assert.equal(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX Ice', 'F42e', '2026-10-19'), gigaboard), null, 'a sibling board is never taken')
+  assert.deepEqual(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX', 'F42', '2026-10-19'), gigaboard), { version: 'F42', date: '2026-10-19', download: 'https://download.gigabyte.com/FileList/BIOS/x.zip' }, 'the official Gigabyte archive link is carried')
+  assert.equal(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX Ice', 'F42', '2026-10-19'), gigaboard), null, 'a sibling board is never taken')
   assert.equal(firmwatchrelease(page('MSI PRO B650M-A WiFi', '7E51v1T3', '2026-09-11'), msiboard), null, 'the MSI board code must match')
-  assert.equal(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX', 'F42e', '10/19/2026'), gigaboard), null)
+  assert.equal(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX', 'F42', '10/19/2026'), gigaboard), null)
   assert.equal(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX', 'F 42 e', '2026-10-19'), gigaboard), null)
   assert.equal(firmwatchrelease('<html>no data</html>', gigaboard), null)
 })
@@ -214,7 +219,7 @@ test('cascade: a 403 on the MSI primary falls through to FirmWatch and records w
 
 test('cascade: a timeout is retried a bounded number of times, then the fallback answers', async () => {
   const boardwithwall = { ...gigaboard, feed: 'msi', fallbacks: ['firmwatch'], vendor: 'Gigabyte' }
-  await withfetch((u) => { if (u.includes('msi.com')) throw Object.assign(new Error('aborted'), { name: 'AbortError' }); return reply(200, page('Gigabyte B650 AORUS Elite AX', 'F42e', '2026-10-19')) }, async (calls) => {
+  await withfetch((u) => { if (u.includes('msi.com')) throw Object.assign(new Error('aborted'), { name: 'AbortError' }); return reply(200, page('Gigabyte B650 AORUS Elite AX', 'F42', '2026-10-19')) }, async (calls) => {
     const r = await upd.cascade(boardwithwall, null)
     assert.equal(r.used, 'firmwatch')
     assert.equal(calls.filter((u) => u.includes('msi.com')).length, 1 + upd.tuning.retries, 'initial try plus the bounded retries')
@@ -223,9 +228,9 @@ test('cascade: a timeout is retried a bounded number of times, then the fallback
 
 test('retry: a 5xx is retried and can succeed; a 404 is not retried', async () => {
   let n = 0
-  await withfetch(() => (++n < 3 ? reply(503) : reply(200, page('Gigabyte B650 AORUS Elite AX', 'F42e', '2026-10-19'))), async () => {
+  await withfetch(() => (++n < 3 ? reply(503) : reply(200, page('Gigabyte B650 AORUS Elite AX', 'F42', '2026-10-19'))), async () => {
     const r = await upd.cascade(gigaboard, null)
-    assert.equal(r.latestVersion, 'F42e'); assert.equal(n, 3)
+    assert.equal(r.latestVersion, 'F42'); assert.equal(n, 3)
   })
   n = 0
   await withfetch(() => { n++; return reply(404) }, async () => {
@@ -240,9 +245,9 @@ test('cascade: when every source fails the previous valid entry is kept unchange
     const r = await upd.cascade(msiboard, old)
     assert.ok(r.error && !r.latestVersion)
     assert.match(r.error, /msi: .*403/); assert.match(r.error, /firmwatch: FirmWatch unreachable \(403\)/)
-    const { out } = await upd.build(db)
+    const { out } = await upd.build(prior)
     assert.deepEqual(out.motherboards.find((e) => e.id === 'msi-pro-b650m-a-wifi'), old)
-    assert.deepEqual(out.motherboards.find((e) => e.id === 'gigabyte-b650-aorus-elite-ax'), db.motherboards.find((e) => e.id === 'gigabyte-b650-aorus-elite-ax'))
+    assert.deepEqual(out.motherboards.find((e) => e.id === GBID), prior.motherboards.find((e) => e.id === GBID))
     assert.ok(validatedb({ schemaVersion: 3, generatedAt: '2026-01-01', ...out }))
   })
 })
@@ -259,16 +264,16 @@ test('a direct download is emitted only from the official hosts kore accepts, ne
   const { downloadhosts } = upd
   assert.ok(downloadhosts.test('https://download.msi.com/bos_exe/mb/7D77v1T3.zip'))
   assert.ok(downloadhosts.test('https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/x.zip'))
-  assert.ok(downloadhosts.test('https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f42e.zip?v=71f0'))
+  assert.ok(downloadhosts.test('https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f42.zip?v=71f0'))
   for (const bad of ['https://download.gigabyte.com.evil.test/x.zip', 'https://download.gigabyte.com@evil.test/x.zip', 'https://download.gigabyte.com:8443/x.zip', 'http://download.gigabyte.com/x.zip', 'https://gigabyte.com/x.zip', 'https://download.msi.com.evil.test/x.zip', 'https://mirror.example.com/download.msi.com/x.zip', 'http://download.msi.com/x.zip', 'https://firmwatch.io/x.zip']) assert.ok(!downloadhosts.test(bad), bad)
 })
 
-test('build: a FirmWatch download link on a non-official host is dropped, the verified version is kept', async () => {
-  await withfetch((u) => (u.includes('firmwatch.io') ? reply(200, page('Gigabyte B650 AORUS Elite AX', 'F42e', '2026-10-19', 'https://mirror.example.com/bios.zip')) : reply(200, 'ok')), async () => {
-    const fresh = structuredClone(db); for (const x of fresh.motherboards) if (x.id === 'gigabyte-b650-aorus-elite-ax') delete x.directDownloadUrl
+test('build: a FirmWatch release whose download is on a non-official host is not taken, so the verified version is kept and no mirror link is emitted', async () => {
+  await withfetch((u) => (u.includes('firmwatch.io') ? reply(200, page('Gigabyte B650 AORUS Elite AX V2', 'F42', '2026-10-19', 'https://mirror.example.com/bios.zip')) : reply(200, 'ok')), async () => {
+    const fresh = structuredClone(prior); for (const x of fresh.motherboards) if (x.id === GBID) delete x.directDownloadUrl
     const { out } = await upd.build(fresh)
-    const e = out.motherboards.find((x) => x.id === 'gigabyte-b650-aorus-elite-ax')
-    assert.deepEqual([e.versionCheck, e.latestVersion, e.releaseDate], ['live', 'F42e', '2026-10-19'])
+    const e = out.motherboards.find((x) => x.id === GBID)
+    assert.deepEqual([e.versionCheck, e.latestVersion, e.releaseDate], ['live', 'F42', '2026-10-19'])
     assert.equal(e.directDownloadUrl, undefined)
     assert.match(e.source, /FirmWatch/)
     assert.ok(validatedb({ schemaVersion: 3, generatedAt: '2026-01-01', ...out }))
@@ -280,9 +285,9 @@ test('sources.json: msi boards fall back to FirmWatch, gigabyte boards read it, 
   const { expand } = await import('./lib/sources.mjs')
   const src = JSON.parse(readFileSync(new URL('../sources.json', import.meta.url), 'utf8'))
   const t = expand(src).targets.motherboards
-  const m = t.find((x) => x.id === 'msi-pro-b650m-a-wifi'), g = t.find((x) => x.id === 'gigabyte-b650-aorus-elite-ax')
+  const m = t.find((x) => x.id === 'msi-pro-b650m-a-wifi'), g = t.find((x) => x.id === GBID)
   assert.deepEqual([m.feed, m.fallbacks, m.firmwatch, m.flashmyboard], ['msi', ['firmwatch', 'flashmyboard'], 'msi-pro-b650m-a-wifi', 'MSI_PRO_B650M-A_WIFI'])
-  assert.deepEqual([g.feed, g.firmwatch], ['firmwatch', 'gigabyte-b650-aorus-elite-ax'])
+  assert.deepEqual([g.feed, g.firmwatch, g.archive], ['firmwatch', GBID, '8arpl233'])
   const bad = { ...src, motherboards: { msi: [{ model: 'X', fallbacks: ['nope'] }] } }
   assert.throws(() => expand(bad), /unknown fallback/)
 })
@@ -291,16 +296,16 @@ test('gigabyte download links: only https on the exact official host, from a Gig
   const { gigabytelink, firmwatchrelease } = upd
   assert.equal(gigabytelink('https://download.gigabyte.com/FileList/BIOS/x.zip?v=ab'), 'https://download.gigabyte.com/FileList/BIOS/x.zip?v=ab')
   for (const bad of ['http://download.gigabyte.com/x.zip', 'https://download.gigabyte.com.evil.test/x.zip', 'https://download.gigabyte.com@evil.test/x.zip', 'https://u:p@download.gigabyte.com/x.zip', 'https://download.gigabyte.com:444/x.zip', 'https://www.gigabyte.com/x.zip', 'https://download.gigabyte.com', 'ftp://download.gigabyte.com/x.zip', '', null, undefined, 'not a url']) assert.equal(gigabytelink(bad), null, String(bad))
-  assert.equal(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX', 'F42e', '2026-10-19', 'http://download.gigabyte.com/x.zip'), gigaboard).download, undefined, 'http is dropped')
+  assert.equal(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX', 'F42', '2026-10-19', 'http://download.gigabyte.com/x.zip'), gigaboard).download, undefined, 'http is dropped')
   assert.equal(firmwatchrelease(page('MSI PRO B650M-A WiFi', '7D77v1T3', '2026-09-11', 'https://download.gigabyte.com/x.zip'), msiboard).download, undefined, 'an MSI board never takes a download from FirmWatch')
 })
 
 test('build: an official Gigabyte archive link from FirmWatch is emitted as directDownloadUrl', async () => {
-  const dl = 'https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f42e.zip?v=71f0'
-  await withfetch((u) => (u.includes('firmwatch.io') ? reply(200, page('Gigabyte B650 AORUS Elite AX', 'F42e', '2026-10-19', dl)) : reply(200, 'ok')), async () => {
-    const { out } = await upd.build(db)
-    const e = out.motherboards.find((x) => x.id === 'gigabyte-b650-aorus-elite-ax')
-    assert.equal(e.directDownloadUrl, dl)
+  const dl = 'https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-a-elite-ax-v2_8arpl233_f43.zip?v=71f0'
+  await withfetch((u) => (u.includes('firmwatch.io') ? reply(200, page('Gigabyte B650 AORUS Elite AX V2', 'F43', '2026-12-20', dl)) : reply(200, 'ok')), async () => {
+    const { out } = await upd.build(prior)
+    const e = out.motherboards.find((x) => x.id === GBID)
+    assert.deepEqual([e.latestVersion, e.directDownloadUrl], ['F43', dl])
     assert.ok(validatedb({ schemaVersion: 3, generatedAt: '2026-01-01', ...out }))
   })
 })
@@ -516,4 +521,115 @@ test('legacy matching: every configured board resolves to itself in any order, a
   for (const a of rows) for (const b of rows) {
     if (a.id !== b.id && a.vendor === b.vendor && b.model.toLowerCase().replace(/[^a-z0-9]/g, '').includes(a.model.toLowerCase().replace(/[^a-z0-9]/g, ''))) assert.equal(legacywinner(rows, b.model, b.vendor).id, b.id)
   }
+})
+
+// --- Gigabyte revisions: the maker lists one BIOS per PCB revision, the tracker lists a board once and without a revision
+const revtarget = (r, archive) => ({ ...gigaboard, id: 'gigabyte-t', model: `B650 AORUS ELITE AX (Rev. ${r})`, match: { board: `B650 AORUS ELITE AX (Rev. ${r})` }, archive })
+const archived = (code, version = 'F42') => `https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_${code}_${version.toLowerCase()}.zip?v=ab`
+
+test('gigabyte revisions: a release is taken for a revision only when its archive carries that revision\'s file code', () => {
+  const { firmwatchrelease, archivematches } = upd
+  const p = (code) => page('Gigabyte B650 AORUS Elite AX', 'F42', '2026-10-19', archived(code))
+  assert.deepEqual(firmwatchrelease(p('8arpl105'), revtarget('1.0/1.1', '8arpl105')), { version: 'F42', date: '2026-10-19', download: archived('8arpl105') })
+  assert.equal(firmwatchrelease(p('8arpl105'), revtarget('1.2', '8arpl211')), null, 'another revision\'s archive is never used for this revision')
+  assert.equal(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX', 'F42', '2026-10-19', 'https://example.test/x.zip'), revtarget('1.0/1.1', '8arpl105')), null, 'no official archive, no proof')
+  assert.equal(firmwatchrelease(page('Gigabyte B650 AORUS Elite AX', 'F42', '2026-10-19', 'https://download.gigabyte.com/FileList/BIOS/mb_bios_x_8arpl1055_f42.zip'), revtarget('1.0/1.1', '8arpl105')), null, 'the code is a whole part of the file name, not a prefix')
+  assert.equal(firmwatchrelease(p('8arpl105'), { ...revtarget('1.0/1.1', '8arpl105'), model: 'B650 AORUS ELITE AX V2 (Rev. 1.0)' }), null, 'a sibling board is still another board')
+  assert.equal(firmwatchrelease(p('8arpl105'), { ...gigaboard }) !== null, true, 'a target without a pin keeps the earlier behaviour')
+  assert.equal(archivematches('not a url', '8arpl105'), false)
+})
+
+test('gigabyte: the published targets are the two single-revision look-alikes, each resolving to its own row in any order, and the base model is not a target', () => {
+  const t = upd.targets.motherboards.filter((x) => x.vendor === 'Gigabyte')
+  assert.ok(!t.some((x) => x.model === 'B650 AORUS ELITE AX'), 'two PCB revisions list different releases for this model and Windows does not report the revision')
+  assert.deepEqual(t.map((x) => [x.id, x.feed, x.archive ?? null]), [
+    ['gigabyte-b650-aorus-elite-ax-v2', 'firmwatch', '8arpl233'],
+    ['gigabyte-b650-aorus-elite-ax-ice', 'firmwatch', '8arpl245'],
+  ])
+  for (const x of t) assert.match(x.action.url, /^https:\/\/www\.gigabyte\.com\/Motherboard\/B650-AORUS-ELITE-AX[A-Za-z0-9-]*\/support#support-dl-bios$/, x.id)
+  for (const order of [t, [...t].reverse()]) {
+    for (const x of t) assert.equal(legacywinner(order, x.model, 'Gigabyte')?.id, x.id, x.id)
+    assert.equal(legacywinner(order, 'B650 AORUS ELITE AX', 'Gigabyte'), null, 'the base model matches neither look-alike row')
+  }
+})
+
+test('gigabyte: a failed check keeps the previous entry and its last verified time, and a refused destination names the step that failed', async () => {
+  const before = prior.motherboards.find((e) => e.id === GBID)
+  const stamp = { feed: 'firmwatch', checkedAt: '2026-12-10T01:00:00Z', verifiedAt: '2026-12-10T01:00:00Z', version: 'F42', releaseDate: '2026-10-19', via: 'firmwatch', official: false, state: 'unchanged', channel: 'stable' }
+  const ok = page('Gigabyte B650 AORUS Elite AX V2', 'F42', '2026-10-19', GBDL)
+  await withfetch((u) => (u.includes('firmwatch.io') ? reply(503) : reply(200, 'ok')), async () => {
+    const { out, status } = await upd.build(prior, { entries: { [GBID]: stamp } })
+    assert.deepEqual(out.motherboards.find((e) => e.id === GBID), before, 'the earlier release stays exactly as published')
+    assert.equal(status[GBID].verifiedAt, stamp.verifiedAt, 'a failed check is not a fresh verification')
+    assert.notEqual(status[GBID].checkedAt, stamp.checkedAt, 'the attempt is recorded')
+    assert.equal(status[GBID].state, 'kept')
+    assert.match(status[GBID].message, /FirmWatch unreachable \(503\)/, 'the release step is named when it is the one that failed')
+    assert.deepEqual([status[GBID].version, status[GBID].official], ['F42', false])
+  })
+  await withfetch((u) => (u.includes('firmwatch.io') ? reply(200, ok) : reply(200, 'ok')), async () => {
+    const { status, out } = await upd.build(prior, { entries: { [GBID]: stamp } })
+    assert.equal(status[GBID].state, 'unchanged')
+    assert.notEqual(status[GBID].verifiedAt, stamp.verifiedAt, 'an unchanged successful answer refreshes the evidence')
+    assert.equal(out.motherboards.find((e) => e.id === GBID).latestVersion, 'F42')
+  })
+  await withfetch((u) => (u.includes('firmwatch.io') ? reply(200, ok) : u.includes('www.gigabyte.com') ? reply(503) : reply(200, 'ok')), async () => {
+    const { out, status } = await upd.build(prior, { entries: { [GBID]: stamp } })
+    assert.deepEqual(out.motherboards.find((e) => e.id === GBID), before)
+    assert.equal(status[GBID].state, 'kept')
+    assert.equal(status[GBID].message, 'destination did not answer (HTTP 503)', 'the failing step is the destination check, with what it saw')
+    assert.equal(status[GBID].verifiedAt, stamp.verifiedAt)
+  })
+})
+
+test('gigabyte: a lettered build from a tracker is never published as the stable release', async () => {
+  const { lettered, firmwatchrelease } = await import('./update-firmware-db.mjs')
+  for (const v of ['F42e', 'F34a', 'F32f', 'FC4e']) assert.ok(lettered(v), v)
+  for (const v of ['F42', 'F9', 'FC4', 'F42E3', '', null]) assert.ok(!lettered(v), String(v))
+  const mk = (version) => page('Gigabyte B650 AORUS Elite AX V2', version, '2026-10-19', archived('8arpl233', version))
+  const t = { ...revtarget('1.0', '8arpl233'), model: 'B650 AORUS ELITE AX V2', match: { board: 'B650 AORUS ELITE AX V2' } }
+  assert.equal(firmwatchrelease(mk('F42e'), t), null, 'a lettered build is not a stable release')
+  assert.equal(firmwatchrelease(mk('F42'), t)?.version, 'F42')
+  // the rule belongs to the Gigabyte scheme: another vendor's target is not judged by it
+  assert.equal(firmwatchrelease(mk('F42e'), { ...t, vendor: 'ASUS', archive: undefined })?.version, 'F42e')
+})
+
+// one MSI ordering for the collector and the app: the vectors are the msi group of the app's shared table (kore/src-tauri/testdata/version-vectors.json)
+test('msi comparator: the collector gives the verdict the app gives for every shared vector', () => {
+  const { msicmp, msinewer } = require('./lib/firmware-check.cjs')
+  const vectors = JSON.parse(readFileSync(new URL('./fixtures/msi-vectors.json', import.meta.url), 'utf8'))
+  assert.ok(vectors.length >= 14)
+  for (const v of vectors) {
+    if (v.installed === 'vA6') { assert.equal(msicmp(v.installed, v.published), null, 'a lone tag is not an MSI BIOS version: the collector never publishes it'); continue }
+    assert.equal(msicmp(v.installed, v.published), v.order, `${v.installed} against ${v.published}`)
+    assert.equal(msicmp(v.published, v.installed), v.order === null || v.order === 0 ? v.order : -v.order, `${v.published} against ${v.installed}`)
+    assert.equal(msinewer(v.published, v.installed), v.order === -1, `newer: ${v.published} over ${v.installed}`)
+  }
+  assert.equal(msicmp('1.T3', '1.T4'), -1, 'MS-7D77 1.T3 to 1.T4 stays an update')
+  // the app's copy of the table, when this checkout sits next to it, must not drift from the fixture
+  const app = new URL('../../kore/kore/src-tauri/testdata/version-vectors.json', import.meta.url)
+  if (existsSync(app)) assert.deepEqual(JSON.parse(readFileSync(app, 'utf8')).filter((x) => x.group === 'msi'), vectors, 'the shared msi vectors drifted from the app')
+})
+
+test('msi comparator: a stable pick is made only among releases that can be ordered', () => {
+  const { msireleases } = require('./lib/firmware-check.cjs')
+  const panel = (...vs) => ({ result: { downloads: { Bios: vs.map((v) => ({ download_version: v, download_release: '2026-01-01', download_url: 'https://download.msi.com/x.zip' })) } } })
+  const pick = (...vs) => msireleases(panel(...vs), '7D77')
+  assert.equal(pick('7D77v1T3', '7D77v1T9', '7D77v1T10').stable?.version, '1.T10', 'T10 is above T9')
+  assert.equal(pick('7D77v1A94', '7D77v1AAA').stable, null, 'digits against letters: nothing is chosen')
+  assert.equal(pick('7D77v1A94', '7D77v1T3').stable, null, 'two revision schemes: nothing is chosen')
+})
+
+test('cascade: two tracker answers that cannot be ordered choose nothing and keep the last valid entry unverified', async () => {
+  const board = { ...msiboard, fallbacks: ['firmwatch', 'firmwatch'] }
+  const twice = (a, b) => { let n = 0; return (u) => (u.includes('msi.com') ? reply(403, 'Access Denied') : reply(200, page('MSI PRO B650M-A WiFi', n++ === 0 ? a : b, '2026-09-11'))) }
+  await withfetch(twice('7D77v1AAA', '7D77v1AAB'), async () => {
+    const r = await upd.cascade(board, null)
+    assert.equal(r.latestVersion, undefined, 'no release is chosen')
+    assert.match(r.error, /cannot be ordered/)
+    assert.match(r.attempts.at(-1).outcome, /1\.AAA, 1\.AAB/)
+  })
+  await withfetch(twice('7D77v1T9', '7D77v1T10'), async () => assert.equal((await upd.cascade(board, null)).latestVersion, '1.T10', 'ordered answers: the newer one wins'))
+  await withfetch(twice('7D77v1T10', '7D77v1T9'), async () => assert.equal((await upd.cascade(board, null)).latestVersion, '1.T10', 'whichever tracker answers first'))
+  await withfetch(twice('7D77v1T3', '7D77v1T3'), async () => assert.equal((await upd.cascade(board, null)).latestVersion, '1.T3'))
+  await withfetch(twice('7D77v1T3', '7D77v1T4'), async () => assert.equal((await upd.cascade(board, null)).latestVersion, '1.T4', 'a lagging tracker never hides a release'))
 })

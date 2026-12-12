@@ -52,7 +52,8 @@
       { "model": "ROG STRIX X870E-E GAMING WIFI7 NEO", "url": "https://www.asus.com/supportonly/rog%20strix%20x870e-e%20gaming%20wifi7%20neo/helpdesk_bios/" }
     ],
     "gigabyte": [
-      { "model": "B650 AORUS ELITE AX", "url": "https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-rev-10-11/support#support-dl-bios" }
+      { "model": "B650 AORUS ELITE AX V2", "archive": "8arpl233", "url": "https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-V2/support#support-dl-bios" },
+      { "model": "B650 AORUS ELITE AX ICE", "archive": "8arpl245", "url": "https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-ICE/support#support-dl-bios" }
     ],
     "asrock": []
   },

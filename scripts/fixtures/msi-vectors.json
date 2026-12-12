@@ -1,0 +1,18 @@
+[
+  {"group":"msi","installed":"1.T3","published":"1.T4","order":-1,"bios":true},
+  {"group":"msi","installed":"1.T3","published":"1.U1","order":-1,"bios":true,"why":"one-letter steps order"},
+  {"group":"msi","installed":"1.T9","published":"1.T10","order":-1,"bios":true,"why":"numeric part compared as a number, not as text"},
+  {"group":"msi","installed":"1.T10","published":"1.T9","order":1,"bios":true},
+  {"group":"msi","installed":"E7D77AMS.1T3","published":"E7D77AMS.1T4","order":-1,"bios":true},
+  {"group":"msi","installed":"7D77v1T3","published":"7D77v1T4","order":-1,"bios":true},
+  {"group":"msi","installed":"E7D77AMS.1T3","published":"7D77v1T3","order":0,"bios":true,"why":"SMBIOS and download spellings of one release"},
+  {"group":"msi","installed":"1.T3","published":"7D77v1T3","order":0,"bios":true},
+  {"group":"msi","installed":"1.T3","published":"1.T3","order":0,"bios":true},
+  {"group":"msi","installed":"1.A94","published":"1.A95","order":-1,"bios":true},
+  {"group":"msi","installed":"1.AAA","published":"1.AAB","order":null,"bios":true,"why":"three-letter revision, ordering not established"},
+  {"group":"msi","installed":"1.A94","published":"1.AAA","order":null,"bios":true,"why":"digits against letters inside a revision are not ordered"},
+  {"group":"msi","installed":"1.A94","published":"1.T3","order":null,"bios":true,"why":"letters differ and the revisions have different lengths: two schemes"},
+  {"group":"msi","installed":"1.T10","published":"1.U1","order":null,"bios":true,"why":"letters differ and the revisions have different lengths"},
+  {"group":"msi","installed":"1.B10","published":"1.A99","order":1,"bios":true,"why":"one letter orders against another at equal length"},
+  {"group":"msi","installed":"vA6","published":"vA7","order":-1,"bios":true,"why":"a lone tag with a number"}
+]

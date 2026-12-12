@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import zlib from 'node:zlib'
 import { load } from './lib/sources.mjs'
+import { publication, encode as encodepublication, PUBLICATION_FILE } from './lib/publication.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const require = createRequire(import.meta.url)
@@ -24,6 +25,7 @@ const fc = require('./lib/firmware-check.cjs')
 const { validatedb } = require('./lib/firmware-manifest.cjs')
 export const dbfile = join(here, "..", "firmware-db", "firmware-db.json")
 export const statusfile = join(here, "..", "firmware-db", "status.json")
+export const publicationfile = join(here, "..", "firmware-db", PUBLICATION_FILE)
 export const sourcesfile = join(here, "..", "sources.json")
 const args = new Set(process.argv.slice(2))
 // an honest client name: no browser headers are forged anywhere, so a bot wall is answered by the fallback cascade, not evaded
@@ -115,11 +117,22 @@ function ldapp(html) {
   return null
 }
 export const norm = (x) => String(x || '').toLowerCase().replace(/^(msi|gigabyte|asus|asrock)\s+/, '').replace(/[^a-z0-9]+/g, '')
+export const lettered = (v) => /^F[A-Z]?\d+[a-z]$/.test(String(v || ''))
 export function firmwatchrelease(html, t) {
   const app = ldapp(html)
   if (!app) return null
-  if (norm(app.about && app.about.name) !== norm(t.model)) return null
-  return release(app, t)
+  // the page names the board without a revision: a target that names one is the same board, and its archive must carry the revision's file code
+  if (norm(app.about && app.about.name) !== norm(String(t.model).replace(/\s*\(rev\.[^)]*\)\s*$/i, ''))) return null
+  const rel = release(app, t)
+  // a lettered Gigabyte build (F42e, F34a) is published before the plain release of its number and the vendor does not call it stable: a tracker
+  // that lags on one is not a stable release to publish, so the entry stays as it was, or support-only when it never had a release
+  if (rel && t.vendor === 'Gigabyte' && lettered(rel.version)) return null
+  if (rel && t.archive && !archivematches(rel.download, t.archive)) return null
+  return rel
+}
+// the file code of a Gigabyte BIOS archive is the part between underscores before the version: mb_bios_b650-aorus-elite-ax_8arpl105_f42e.zip
+export function archivematches(link, code) {
+  try { return new URL(String(link || '')).pathname.split('/').pop().toLowerCase().split('_').includes(String(code).toLowerCase()) } catch { return false }
 }
 // FlashMyBoard (flashmyboard.com): a second public tracker, only for MSI boards, read the same strict way. its page names the board
 // "MSI <model> BIOS" and carries the newest release as the same structured data; the exact name must match, the version must carry the
@@ -240,8 +253,11 @@ const feeds = { msi, firmwatch, flashmyboard, asus, sandisk, lvfs, amd, nvidia, 
 // a destination counts only if it answers over HTTPS now. a bot-challenge 403 is accepted only for hosts verified in a
 // real browser; a 404 or a network failure never is. the #fragment is never sent to the server
 const walled = new Set()
+// what the last destination check saw, so a failure names the step that failed (the answer, a timeout or a network error) and not only that it failed
+export const pagefailure = { reason: '' }
 export async function pageok(u) {
-  let host = null; try { host = new URL(u).host } catch { return false }
+  pagefailure.reason = ''
+  let host = null; try { host = new URL(u).host } catch { pagefailure.reason = 'not a valid address'; return false }
   // a browser-verified bot wall that already answered 403 this run is accepted without asking every board again
   if (challenged.has(host) && walled.has(host)) return true
   for (const method of ['HEAD', 'GET']) {
@@ -250,8 +266,9 @@ export async function pageok(u) {
       const r = await fx(u.split('#')[0], { method, redirect: 'follow', signal: ctl.signal, headers: { 'user-agent': ua, accept: method === 'GET' ? 'text/html,*/*' : '*/*' } })
       if (r.ok) return true
       if (r.status === 403 && challenged.has(host) && method === 'GET') { walled.add(host); return true }
+      pagefailure.reason = `HTTP ${r.status}`
       if (r.status !== 405 && r.status !== 403) return false
-    } catch { /* try GET */ } finally { clearTimeout(t) }
+    } catch (e) { pagefailure.reason = e && e.name === 'AbortError' ? 'timeout' : 'network error' } finally { clearTimeout(t) }
   }
   return false
 }
@@ -291,6 +308,7 @@ export async function cascade(t, old) {
   const attempts = []
   let manual = null
   let best = null
+  const answers = []
   for (const name of [t.feed, ...(t.fallbacks || [])]) {
     let r
     try { r = await feeds[name](t) } catch (e) { r = { error: String((e && e.message) || e).split('\n')[0] } }
@@ -302,7 +320,13 @@ export async function cascade(t, old) {
     }
     attempts.push({ feed: name, outcome: 'ok' })
     if (!SECONDARY.has(name) || t.vendor !== 'MSI') return { ...r, used: name, attempts }
-    if (!best || fc.msinewer(r.latestVersion, best.latestVersion)) best = { ...r, used: name }
+    answers.push({ ...r, used: name })
+  }
+  // MSI trackers: the answer that is at least as new as every other one. when two answers cannot be ordered against each other
+  // (msicmp gives null) nothing is chosen: the entry keeps its last valid data and is not verified again
+  if (answers.length) {
+    best = answers.find((a) => answers.every((b) => fc.msicmp(a.latestVersion, b.latestVersion) !== null && fc.msicmp(a.latestVersion, b.latestVersion) >= 0)) || null
+    if (!best) { attempts.push({ feed: 'trackers', outcome: `answers cannot be ordered (${answers.map((a) => a.latestVersion).join(', ')})` }); return { error: 'the tracker answers cannot be ordered', attempts } }
   }
   if (best) return { ...best, attempts }
   if (manual && attempts.every((x) => x.outcome === 'manual')) return { ...manual, attempts }
@@ -326,8 +350,8 @@ export async function build(previous, prevstatus = {}) {
       const good = accepted(r)
       if (!(await pageok(t.action.url))) {
         // a destination that does not answer is never published fresh; an earlier entry stays as it was
-        if (old) { out[cat].push(old); counts.failed++; log.push(`warning: ${t.id}: destination did not answer, kept previous entry`) } else { counts.skipped++; log.push(`warning: ${t.id}: skipped, destination did not answer`) }
-        status[t.id] = { ...st, state: old ? 'kept' : 'skipped', message: 'destination did not answer' }
+        if (old) { out[cat].push(old); counts.failed++; log.push(`warning: ${t.id}: destination did not answer${pagefailure.reason ? ` (${pagefailure.reason})` : ''}, kept previous entry`) } else { counts.skipped++; log.push(`warning: ${t.id}: skipped, destination did not answer${pagefailure.reason ? ` (${pagefailure.reason})` : ''}`) }
+        status[t.id] = { ...st, state: old ? 'kept' : 'skipped', message: `destination did not answer${pagefailure.reason ? ` (${pagefailure.reason})` : ''}` }
         continue
       }
       if (good) {
@@ -401,9 +425,11 @@ async function main() {
   if (args.has('--dry-run')) { console.log('dry run: nothing written'); return }
   const st = { generatedAt: doc.generatedAt, checkedAt: now(), counts, entries: Object.fromEntries(Object.entries(status).sort(([a], [b]) => a.localeCompare(b))) }
   writeFileSync(statusfile, stable(st))
-  if (same) { console.log('firmware-db.json unchanged'); return }
-  writeFileSync(dbfile, stable(doc))
-  console.log('wrote', dbfile)
+  if (same) console.log('firmware-db.json unchanged'); else { writeFileSync(dbfile, stable(doc)); console.log('wrote', dbfile) }
+  // the numbered publication of exactly the bytes now on disk; unchanged bytes keep the previous number
+  const before = readjson(publicationfile)
+  const next = publication(before, readFileSync(dbfile), readFileSync(statusfile), now())
+  if (next !== before) { writeFileSync(publicationfile, encodepublication(next)); console.log(`publication ${next.sequence}`) }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main().catch((e) => { console.error(e); process.exit(1) })
 export { main }

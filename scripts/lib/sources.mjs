@@ -67,6 +67,9 @@ export function expand(src) {
           ...((e.fallbacks || shaped.fallbacks) ? { fallbacks: e.fallbacks || shaped.fallbacks } : {}),
           ...((e.firmwatch || shaped.firmwatch) ? { firmwatch: e.firmwatch || shaped.firmwatch } : {}),
           ...((e.flashmyboard || shaped.flashmyboard) ? { flashmyboard: e.flashmyboard || shaped.flashmyboard } : {}),
+          // a Gigabyte board lists its BIOS per PCB revision, and the tracker lists a board once: "archive" is the file code of the one revision's archive
+          // (the 8arpl105 of mb_bios_..._8arpl105_f42e.zip) a release must carry to be taken for this entry
+          ...(e.archive ? { archive: String(e.archive) } : {}),
         }
         for (const f of t.fallbacks || []) if (!FEEDS.includes(f) || f === 'manual') throw new Error(`${t.id}: unknown fallback feed ${f}`)
         if (!t.model || !t.match) throw new Error(`${cat}.${vkey}: model and match are required (${JSON.stringify(e)})`)

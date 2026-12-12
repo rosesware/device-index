@@ -48,19 +48,35 @@ function newer(a, b) {
   return false
 }
 
-// MSI BIOS versions: "1.T3" (SMBIOS) or "7D77v1T3" (download). major number, then a two- or three-character revision (1.T3, 1.A93) ordered 0-9, A-Z; revisions of different lengths are not comparable
+// MSI BIOS versions: "1.T3" (SMBIOS "E7D77AMS.1T3", download "7D77v1T3"). major number, then a two- or three-character revision (1.T3, 1.A93, 1.T10)
 function msiversion(v) {
   const s = String(v || '').trim().toUpperCase()
-  const m = /^(\d+)\.([0-9A-Z]{2,3})$/.exec(s) || /^[0-9A-Z]{4}V(\d)([0-9A-Z]{2,3})$/.exec(s)
+  const m = /^(\d+)\.([0-9A-Z]{2,3})$/.exec(s) || /^[0-9A-Z]{4}V(\d)([0-9A-Z]{2,3})$/.exec(s) || /^E[0-9A-Z]{4}[A-Z]{3}\.(\d)([0-9A-Z]{2,3})$/.exec(s)
   return m ? `${parseInt(m[1], 10)}.${m[2]}` : null
 }
-function msinewer(a, b) {
+// the one MSI ordering, the same as the app's cmpversion (kore/src/state/diagnostics.ts) and checked against the same vectors:
+// 1 a is newer, -1 older, 0 the same release, null when the ordering is not established. the major number orders first; inside a revision the
+// letters and numbers must sit in the same places, a number is compared as a number (T9 before T10), one letter orders against another
+// one letter only when both revisions have the same length (T3 before U1; A94 and T3 are not ordered), and a longer letter run
+// (AAA, AAB) or digits against letters (A94 and AAA) is never ordered by text
+function msicmp(a, b) {
   const x = msiversion(a), y = msiversion(b)
-  if (!x || !y) return false
+  if (!x || !y) return null
+  if (x === y) return 0
   const [xa, xb] = x.split('.'), [ya, yb] = y.split('.')
-  if (+xa !== +ya) return +xa > +ya
-  return xb.length === yb.length && xb > yb
+  if (+xa !== +ya) return +xa > +ya ? 1 : -1
+  const tok = (r) => r.match(/\d+|[A-Z]+/g) || []
+  const p = tok(xb), q = tok(yb), n = Math.min(p.length, q.length)
+  for (let i = 0; i < n; i++) if (/^\d/.test(p[i]) !== /^\d/.test(q[i])) return null
+  for (let i = 0; i < n; i++) {
+    if (/^\d/.test(p[i])) { const d = BigInt(p[i]) - BigInt(q[i]); if (d) return d < 0n ? -1 : 1 }
+    else if (p[i] !== q[i]) return p[i].length === 1 && q[i].length === 1 && xb.length === yb.length ? (p[i] < q[i] ? -1 : 1) : null
+  }
+  const rest = p.length > q.length ? p.slice(n) : q.slice(n)
+  if (rest.every((t) => /^0+$/.test(t))) return 0
+  return p.length > q.length ? 1 : -1
 }
+const msinewer = (a, b) => msicmp(a, b) === 1
 // ASUS BIOS versions are plain integers ("4004")
 const asusnewer = (a, b) => /^\d+$/.test(String(a)) && /^\d+$/.test(String(b)) && parseInt(a, 10) > parseInt(b, 10)
 // drive firmware like "731100WD": same suffix, numeric prefix compared; anything else is not comparable
@@ -98,7 +114,11 @@ function msireleases(reply, code) {
       list.push({ version, beta, date: f.download_release || null, url: /^https:\/\//.test(f.download_url || '') ? f.download_url : null, notes: String(f.download_description || '').trim() || null })
     }
   }
-  const pick = (xs) => xs.reduce((a, b) => (!a || msinewer(b.version, a.version) ? b : a), null)
+  // the newest of the listed releases, or none when one of them cannot be ordered against the leader: nothing is guessed
+  const pick = (xs) => {
+    const top = xs.reduce((a, b) => (!a || msinewer(b.version, a.version) ? b : a), null)
+    return top && xs.every((x) => x === top || msicmp(top.version, x.version) !== null) ? top : null
+  }
   const stable = pick(list.filter((x) => !x.beta))
   const beta = pick(list.filter((x) => x.beta && (!stable || msinewer(x.version, stable.version))))
   return { stable, beta }
@@ -359,4 +379,4 @@ function createfirmwarecheck({ peripherals, adapters = null, timeoutms = 60000, 
   return { get: () => cache || (cache = run().catch(() => ({ ok: false, updates: [], checks: [], sources: [] }))) }
 }
 
-module.exports = { sdlatest, createfirmwarecheck, gpudriver, guidof, revversion, newer, lvfsmatches, lvfsscan, msiversion, msinewer, msireleases, asusreleases, asusnewer, drivenewer, boardname, boardvendor, readscript }
+module.exports = { msicmp, sdlatest, createfirmwarecheck, gpudriver, guidof, revversion, newer, lvfsmatches, lvfsscan, msiversion, msinewer, msireleases, asusreleases, asusnewer, drivenewer, boardname, boardvendor, readscript }
