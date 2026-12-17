@@ -1,7 +1,7 @@
 {
   "$schema": "./firmware-db.schema.json",
   "schemaVersion": 3,
-  "generatedAt": "2026-12-12",
+  "generatedAt": "2026-12-17",
   "motherboards": [
     {
       "id": "asus-proart-b650-creator",
@@ -592,8 +592,8 @@
       "actionLabel": "RX 7700 XT drivers",
       "url": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7700-xt.html",
       "versionCheck": "live",
-      "latestVersion": "26.11.2",
-      "releaseDate": "2026-11-18",
+      "latestVersion": "26.12.1",
+      "releaseDate": "2026-12-16",
       "source": "AMD driver page"
     },
     {
@@ -607,8 +607,8 @@
       "actionLabel": "RX 7800 XT drivers",
       "url": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7800-xt.html",
       "versionCheck": "live",
-      "latestVersion": "26.11.2",
-      "releaseDate": "2026-11-18",
+      "latestVersion": "26.12.1",
+      "releaseDate": "2026-12-16",
       "source": "AMD driver page"
     },
     {
@@ -622,8 +622,8 @@
       "actionLabel": "RX 7900 XT drivers",
       "url": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7900-xt.html",
       "versionCheck": "live",
-      "latestVersion": "26.11.2",
-      "releaseDate": "2026-11-18",
+      "latestVersion": "26.12.1",
+      "releaseDate": "2026-12-16",
       "source": "AMD driver page"
     },
     {
@@ -637,8 +637,8 @@
       "actionLabel": "RX 7900 XTX drivers",
       "url": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7900-xtx.html",
       "versionCheck": "live",
-      "latestVersion": "26.11.2",
-      "releaseDate": "2026-11-18",
+      "latestVersion": "26.12.1",
+      "releaseDate": "2026-12-16",
       "source": "AMD driver page"
     },
     {
@@ -652,8 +652,8 @@
       "actionLabel": "RX 9070 XT drivers",
       "url": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-9000-series/amd-radeon-rx-9070-xt.html",
       "versionCheck": "live",
-      "latestVersion": "26.11.2",
-      "releaseDate": "2026-11-18",
+      "latestVersion": "26.12.1",
+      "releaseDate": "2026-12-16",
       "source": "AMD driver page"
     },
     {
