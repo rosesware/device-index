@@ -1,7 +1,7 @@
 {
   "$schema": "./firmware-db.schema.json",
   "schemaVersion": 3,
-  "generatedAt": "2026-12-17",
+  "generatedAt": "2026-12-18",
   "motherboards": [
     {
       "id": "asus-proart-b650-creator",
@@ -222,9 +222,9 @@
       "actionLabel": "TUF GAMING X870-PLUS WIFI BIOS",
       "url": "https://www.asus.com/supportonly/tuf%20gaming%20x870-plus%20wifi/helpdesk_bios/",
       "versionCheck": "live",
-      "latestVersion": "1805",
-      "releaseDate": "2026-09-30",
-      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/TUF-GAMING-X870-PLUS-WIFI-ASUS-1805.ZIP?model=TUF%20GAMING%20X870-PLUS%20WIFI",
+      "latestVersion": "1817",
+      "releaseDate": "2026-12-18",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/TUF-GAMING-X870-PLUS-WIFI-ASUS-1817.ZIP?model=TUF%20GAMING%20X870-PLUS%20WIFI",
       "source": "ASUS support API"
     },
     {
