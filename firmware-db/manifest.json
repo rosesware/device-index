@@ -1,22 +1,22 @@
 {
   "attempt": {
-    "at": "2026-12-21T15:15:25Z",
+    "at": "2026-12-22T11:34:54Z",
     "outcome": "ok"
   },
   "catalog": {
     "generatedAt": "2026-12-18"
   },
-  "generatedAt": "2026-12-21",
+  "generatedAt": "2026-12-22",
   "observation": {
     "at": "2026-12-18T20:33:05Z"
   },
   "releases": {
     "bytes": 4510,
     "file": "asus-releases.json",
-    "sha256": "83b719fa7fe25e73397c1ebff21a03bcf49e50df938e7d6a75024d7206b3ee8b"
+    "sha256": "2eb0026dd129833eb000f460cc3a9b5e11263d6bca30ad89e823da806a1d4da7"
   },
   "schemaVersion": 1,
   "success": {
-    "at": "2026-12-21T15:15:25Z"
+    "at": "2026-12-22T11:34:54Z"
   }
 }
