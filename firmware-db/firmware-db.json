@@ -1,7 +1,7 @@
 {
   "$schema": "./firmware-db.schema.json",
   "schemaVersion": 3,
-  "generatedAt": "2026-12-18",
+  "generatedAt": "2026-12-25",
   "motherboards": [
     {
       "id": "asus-proart-b650-creator",
@@ -62,9 +62,9 @@
       "actionLabel": "ROG STRIX B650-A GAMING WIFI BIOS",
       "url": "https://www.asus.com/supportonly/rog%20strix%20b650-a%20gaming%20wifi/helpdesk_bios/",
       "versionCheck": "live",
-      "latestVersion": "4004",
-      "releaseDate": "2026-09-21",
-      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-B650-A-GAMING-WIFI-ASUS-4004.ZIP?model=ROG%20STRIX%20B650-A%20GAMING%20WIFI",
+      "latestVersion": "4016",
+      "releaseDate": "2026-12-10",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-B650-A-GAMING-WIFI-ASUS-4016.ZIP?model=ROG%20STRIX%20B650-A%20GAMING%20WIFI",
       "source": "ASUS support API"
     },
     {
@@ -78,9 +78,9 @@
       "actionLabel": "ROG STRIX B650E-F GAMING WIFI BIOS",
       "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-b650e-f-gaming-wifi-model/helpdesk_bios/",
       "versionCheck": "live",
-      "latestVersion": "4004",
-      "releaseDate": "2026-09-21",
-      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-B650E-F-GAMING-WIFI-ASUS-4004.ZIP?model=ROG%20STRIX%20B650E-F%20GAMING%20WIFI",
+      "latestVersion": "4016",
+      "releaseDate": "2026-12-10",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-B650E-F-GAMING-WIFI-ASUS-4016.ZIP?model=ROG%20STRIX%20B650E-F%20GAMING%20WIFI",
       "source": "ASUS support API"
     },
     {
@@ -190,9 +190,9 @@
       "actionLabel": "TUF GAMING B650-PLUS WIFI BIOS",
       "url": "https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650-plus-wifi/helpdesk_bios/",
       "versionCheck": "live",
-      "latestVersion": "4004",
-      "releaseDate": "2026-09-21",
-      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/TUF-GAMING-B650-PLUS-WIFI-ASUS-4004.ZIP?model=TUF%20GAMING%20B650-PLUS%20WIFI",
+      "latestVersion": "4016",
+      "releaseDate": "2026-12-10",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/TUF-GAMING-B650-PLUS-WIFI-ASUS-4016.ZIP?model=TUF%20GAMING%20B650-PLUS%20WIFI",
       "source": "ASUS support API"
     },
     {
@@ -206,9 +206,9 @@
       "actionLabel": "TUF GAMING B850-PLUS WIFI BIOS",
       "url": "https://www.asus.com/supportonly/tuf%20gaming%20b850-plus%20wifi/helpdesk_bios/",
       "versionCheck": "live",
-      "latestVersion": "1804",
-      "releaseDate": "2026-09-21",
-      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/TUF-GAMING-B850-PLUS-WIFI-ASUS-1804.ZIP?model=TUF%20GAMING%20B850-PLUS%20WIFI",
+      "latestVersion": "1817",
+      "releaseDate": "2026-12-24",
+      "directDownloadUrl": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/TUF-GAMING-B850-PLUS-WIFI-ASUS-1817.ZIP?model=TUF%20GAMING%20B850-PLUS%20WIFI",
       "source": "ASUS support API"
     },
     {
