@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "sequence": 15,
-  "publishedAt": "2026-12-25T11:20:32Z",
+  "sequence": 16,
+  "publishedAt": "2026-12-26T10:50:00Z",
   "catalog": {
     "file": "firmware-db.json",
     "sha256": "abec0b2e3f9477d6bef83c93ed902d7fd81339a748c4dcf110d710ba19c4a251",
@@ -10,7 +10,7 @@
   },
   "status": {
     "file": "status.json",
-    "sha256": "fad633110c2d5e491c7e30ba28e06b7af960739c764453a7bab8c9ead1ae5eed",
-    "bytes": 24289
+    "sha256": "f45da6041f95a230f29c060d03455f7f10a3ea72b2304c840fafe837d5087ba6",
+    "bytes": 24322
   }
 }
